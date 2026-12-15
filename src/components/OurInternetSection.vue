@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
+import BackgroundWord from '@/components/BackgroundWord.vue'
 import Button from '@/components/Button.vue'
 import { whatsappLink } from '@/utils/whatsapp'
 
@@ -40,7 +41,13 @@ const meshLinks = [
 </script>
 
 <template>
-  <section id="our-internet" class="scroll-mt-16 border-t border-neutral-200 bg-[#f4f4f5] px-5 py-16 sm:px-10 sm:py-24">
+  <section
+    id="our-internet"
+    class="relative isolate scroll-mt-16 overflow-hidden border-t border-neutral-200 bg-[#f4f4f5] px-5 py-16 sm:px-10 sm:py-24"
+  >
+    <!-- "DUXNET" gigante no fundo, cortado na borda direita -->
+    <BackgroundWord side="right" />
+
     <div class="mx-auto flex max-w-6xl flex-col gap-12">
       <!-- Título -->
       <div class="mx-auto flex max-w-2xl flex-col items-center gap-4 text-center">
