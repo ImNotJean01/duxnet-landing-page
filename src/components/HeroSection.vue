@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import Button from '@/components/Button.vue'
 import WaveBackground from '@/components/WaveBackground.vue'
 import type { WaveSpec } from '@/utils/waves'
@@ -75,6 +76,40 @@ const services = [
     rotate: -4,
   },
 ]
+
+// Card "levantado" ao tocar/clicar (no celular não existe hover, então é assim que dá para ler)
+const raisedCard = ref<number | null>(null)
+
+function toggleCard(index: number) {
+  raisedCard.value = raisedCard.value === index ? null : index
+}
+
+// Usa eventos de "pointer" (dedo, mouse ou caneta) em vez de "click": em alguns navegadores e
+// simuladores de toque o toque não vira click. Se o dedo arrastar para rolar a página, o
+// navegador cancela o pointer e o card não muda.
+function onCardPointerUp(event: PointerEvent, index: number) {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  toggleCard(index)
+}
+
+// Tocar em qualquer lugar fora dos cards abaixa o card levantado
+function onDocumentPointerDown(event: PointerEvent) {
+  if (!(event.target as Element | null)?.closest('.stack-card')) raisedCard.value = null
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') raisedCard.value = null
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', onDocumentPointerDown)
+  document.addEventListener('keydown', onKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('pointerdown', onDocumentPointerDown)
+  document.removeEventListener('keydown', onKeydown)
+})
 </script>
 
 <template>
@@ -126,12 +161,19 @@ const services = [
         <div
           v-for="(service, index) in services"
           :key="service.title"
-          class="stack-card absolute flex h-52 w-[52%] flex-col gap-2 rounded-2xl border p-3 shadow-xl sm:h-56 sm:w-[46%] sm:gap-2.5 sm:p-4"
-          :class="
+          class="stack-card absolute flex h-52 w-[52%] cursor-pointer flex-col select-none gap-2 rounded-2xl border p-3 shadow-xl outline-none focus-visible:ring-2 focus-visible:ring-red-500/60 sm:h-56 sm:w-[46%] sm:gap-2.5 sm:p-4"
+          :class="[
             service.featured
               ? 'border-red-500 bg-red-600 text-white shadow-red-900/20'
-              : 'border-neutral-200 bg-white text-neutral-900 shadow-neutral-900/10'
-          "
+              : 'border-neutral-200 bg-white text-neutral-900 shadow-neutral-900/10',
+            { 'is-raised': raisedCard === index },
+          ]"
+          role="button"
+          tabindex="0"
+          :aria-pressed="raisedCard === index"
+          @pointerup="onCardPointerUp($event, index)"
+          @keydown.enter.prevent="toggleCard(index)"
+          @keydown.space.prevent="toggleCard(index)"
           :style="{
             left: `${service.x}%`,
             bottom: `${service.y}px`,
@@ -168,8 +210,14 @@ const services = [
     box-shadow 0.3s;
 }
 
-/* O card sob o mouse sobe, endireita um pouco e vem para a frente.
-   Só em telas com mouse: no toque o hover "gruda" depois de tocar no card. */
+/* O card tocado/clicado (.is-raised) sobe, endireita um pouco e vem para a frente */
+.stack-card.is-raised {
+  transform: rotate(calc(var(--rotate) / 2)) translateY(-16px);
+  z-index: 10 !important;
+}
+
+/* Em telas com mouse, passar o mouse por cima faz o mesmo.
+   No toque não: lá o hover "gruda" depois de tocar no card. */
 @media (hover: hover) {
   .stack-card:hover {
     transform: rotate(calc(var(--rotate) / 2)) translateY(-16px);
