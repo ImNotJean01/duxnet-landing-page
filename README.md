@@ -5,21 +5,26 @@ empresariais, telefonia, ponto eletrônico integrado com o Secullum RH e o chip 
 
 ## Autoria
 
-Desenvolvido por **Pedro** — [pedropereiran.github.io/portfolio](https://pedropereiran.github.io/portfolio/).
+Desenvolvido por **Pedro Pereira** — [pedropereiran.github.io/portfolio](https://pedropereiran.github.io/portfolio/).
 
-Todo o código deste repositório foi escrito por Pedro, que detém os direitos autorais sobre ele.
+O código, o design e o layout deste projeto foram criados por Pedro Pereira.
 
 ## Licença
 
-O código está licenciado sob a [Licença MIT](./LICENSE).
+Você pode usar, alterar e reaproveitar este projeto, inclusive para fins comerciais, **desde que
+os créditos ao autor sejam mantidos**. O projeto tem duas licenças:
 
-A licença permite usar, copiar e modificar o código, **desde que o aviso de direitos autorais e
-o texto da licença sejam mantidos** em todas as cópias ou partes substanciais do código. Ou seja,
-a autoria de Pedro deve ser sempre preservada.
+| Parte | Licença | Como dar o crédito |
+|---|---|---|
+| **Código-fonte** | [MIT](./LICENSE) | Mantenha o aviso de copyright e o texto da licença MIT em qualquer cópia ou trabalho que use este código como base. |
+| **Design** (layout, cards empilhados, fundo de fitas, ilustrações e demais elementos visuais) | [CC BY 4.0](./LICENSE-DESIGN) | Dê crédito visível ao autor ao publicar algo que use ou adapte este design, mesmo que o código seja reescrito do zero. |
 
-> **Marca e conteúdo da Duxnet:** a Licença MIT cobre apenas o código. O nome, a logo, os textos
-> institucionais e demais elementos de marca da Duxnet pertencem à Duxnet e **não** estão
-> incluídos nessa licença.
+Exemplo de crédito para o design:
+
+> Design por Pedro Pereira ([pedropereiran.github.io/portfolio](https://pedropereiran.github.io/portfolio/)), licenciado sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br).
+
+> **Marca da Duxnet:** o nome, a logo e os demais elementos de marca da Duxnet pertencem à Duxnet
+> e **não** estão incluídos em nenhuma das duas licenças.
 
 ## Tecnologias
 
