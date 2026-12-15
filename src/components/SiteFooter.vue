@@ -86,7 +86,7 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
             class="inline-flex w-fit items-center gap-2 transition-colors hover:text-red-600"
           >
             <Icon icon="lucide:message-circle" class="size-4 text-red-600" />
-            (69) 3341-6060
+            (69) 3441-6060
           </a>
           <a
             href="mailto:contato@duxnet.com.br"
