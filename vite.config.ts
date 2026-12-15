@@ -7,6 +7,9 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // No GitHub Pages o site fica em /<nome-do-repositório>/; o workflow de deploy passa esse
+  // caminho em BASE_PATH. Localmente (pnpm dev / build) continua sendo a raiz "/".
+  base: process.env.BASE_PATH ?? '/',
   plugins: [
     vue(),
     vueDevTools(),
