@@ -1,0 +1,98 @@
+<script lang="ts" setup>
+import { Icon } from '@iconify/vue'
+import { whatsappLink } from '@/utils/whatsapp'
+
+defineProps<{
+  clientAreaUrl: string
+}>()
+
+const year = new Date().getFullYear()
+
+const links = [
+  { label: 'Planos', href: '#what-we-offer' },
+  { label: 'Nossa internet', href: '#our-internet' },
+  { label: 'Sobre nós', href: '#about-us' },
+]
+
+const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
+</script>
+
+<template>
+  <footer class="border-t border-neutral-200 bg-[#ededee] px-5 pt-14 pb-8 text-neutral-600 sm:px-10">
+    <div class="mx-auto flex max-w-6xl flex-col gap-10">
+      <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
+        <!-- Marca -->
+        <div class="flex flex-col gap-3">
+          <a href="#hero-section" class="w-fit">
+            <img src="/duxnet.png" alt="Duxnet - Internet Ultra Rápida" class="h-10 w-auto" />
+          </a>
+          <p class="max-w-xs text-sm">
+            Sempre gerando soluções: internet fibra na cidade e no campo, telefonia, ponto
+            eletrônico e Duxmóvel.
+          </p>
+        </div>
+
+        <!-- Navegação -->
+        <nav class="flex flex-col gap-3 text-sm">
+          <span class="font-semibold text-neutral-900">Navegação</span>
+          <a
+            v-for="link in links"
+            :key="link.label"
+            :href="link.href"
+            class="w-fit transition-colors hover:text-red-600"
+          >
+            {{ link.label }}
+          </a>
+          <a
+            :href="clientAreaUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-fit transition-colors hover:text-red-600"
+          >
+            Área do cliente
+          </a>
+        </nav>
+
+        <!-- Contato -->
+        <div class="flex flex-col gap-3 text-sm">
+          <span class="font-semibold text-neutral-900">Contato</span>
+          <a
+            :href="whatsappLink('Olá! Vim pelo site da Duxnet e gostaria de falar com vocês.')"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex w-fit items-center gap-2 transition-colors hover:text-red-600"
+          >
+            <Icon icon="lucide:message-circle" class="size-4 text-red-600" />
+            (69) 3341-6060
+          </a>
+          <div class="flex items-start gap-2">
+            <Icon icon="lucide:clock" class="mt-0.5 size-4 shrink-0 text-red-600" />
+            <div class="flex flex-col gap-1">
+              <span class="font-medium text-neutral-800">Horário de atendimento</span>
+              <span>Segunda a sábado: 08h às 20h</span>
+              <span>Domingos e feriados: 08h às 18h</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Direitos e créditos -->
+      <div
+        class="flex flex-col items-center gap-4 border-t border-neutral-300/70 pt-6 text-sm sm:flex-row sm:justify-between"
+      >
+        <p class="text-center sm:text-left">
+          © {{ year }} Duxnet. Todos os direitos reservados.
+        </p>
+        <a
+          :href="portfolioUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group inline-flex items-center gap-2 rounded-full px-3 py-1.5 transition-colors hover:bg-[#e4e4e7] hover:text-neutral-900"
+        >
+          <img src="/pedro-logo.png" alt="" class="h-6 w-auto transition-transform group-hover:-rotate-12" />
+          Made by <span class="font-semibold text-neutral-900">Pedro</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+</template>

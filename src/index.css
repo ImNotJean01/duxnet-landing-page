@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+/* Hero background: soft off-white (easier on the eyes than pure white); the gray "flow" waves are an SVG inside the
+   hero (see HeroSection.vue), like the Duxnet social media posts. */
+.hero-bg {
+  background: #f4f4f5;
+}
+
+/* Links do header (#what-we-offer etc.) rolam suavemente, exceto para quem prefere menos movimento */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Esconde a barra de rolagem mantendo a rolagem (usado nas abas no celular) */
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
