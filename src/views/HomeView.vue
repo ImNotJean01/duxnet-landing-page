@@ -3,6 +3,7 @@ import { Icon } from '@iconify/vue'
 import Button from '@/components/Button.vue'
 import { whatsappLink } from '@/utils/whatsapp'
 import HeroSection from '@/components/HeroSection.vue'
+import LocationsSection from '@/components/LocationsSection.vue'
 import WhatWeOfferSection from '@/components/WhatWeOfferSection.vue'
 import OurInternetSection from '@/components/OurInternetSection.vue'
 import AboutSection from '@/components/AboutSection.vue'
@@ -141,6 +142,8 @@ onUnmounted(() => {
       </div>
     </header>
     <HeroSection />
+
+    <LocationsSection />
 
     <WhatWeOfferSection />
 

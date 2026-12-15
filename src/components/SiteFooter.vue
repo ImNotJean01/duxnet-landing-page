@@ -14,6 +14,12 @@ const links = [
   { label: 'Sobre nós', href: '#about-us' },
 ]
 
+const socials = [
+  { name: 'Facebook', icon: 'mdi:facebook', href: 'https://www.facebook.com/clicknetfacil/' },
+  { name: 'Instagram', icon: 'mdi:instagram', href: 'https://www.instagram.com/duxnetoficial' },
+  { name: 'YouTube', icon: 'mdi:youtube', href: 'https://www.youtube.com/@Duxnet7796' },
+]
+
 const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
 </script>
 
@@ -30,6 +36,22 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
             Sempre gerando soluções: internet fibra na cidade e no campo, telefonia, ponto
             eletrônico e Duxmóvel.
           </p>
+
+          <!-- Redes sociais -->
+          <ul class="mt-2 flex gap-3" aria-label="Redes sociais da Duxnet">
+            <li v-for="social in socials" :key="social.name">
+              <a
+                :href="social.href"
+                target="_blank"
+                rel="noopener noreferrer"
+                :aria-label="`Duxnet no ${social.name}`"
+                :title="social.name"
+                class="flex size-10 items-center justify-center rounded-full border border-neutral-300 bg-[#f4f4f5] text-neutral-700 transition hover:scale-110 hover:border-red-600 hover:bg-red-600 hover:text-white motion-reduce:hover:scale-100"
+              >
+                <Icon :icon="social.icon" class="size-5" />
+              </a>
+            </li>
+          </ul>
         </div>
 
         <!-- Navegação -->
