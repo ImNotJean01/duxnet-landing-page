@@ -88,12 +88,26 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
             <Icon icon="lucide:message-circle" class="size-4 text-red-600" />
             (69) 3341-6060
           </a>
+          <a
+            href="mailto:contato@duxnet.com.br"
+            class="inline-flex w-fit items-center gap-2 transition-colors hover:text-red-600"
+          >
+            <Icon icon="lucide:mail" class="size-4 text-red-600" />
+            contato@duxnet.com.br
+          </a>
           <div class="flex items-start gap-2">
             <Icon icon="lucide:clock" class="mt-0.5 size-4 shrink-0 text-red-600" />
-            <div class="flex flex-col gap-1">
-              <span class="font-medium text-neutral-800">Horário de atendimento</span>
-              <span>Segunda a sábado: 08h às 20h</span>
-              <span>Domingos e feriados: 08h às 18h</span>
+            <div class="flex flex-col gap-3">
+              <div class="flex flex-col gap-1">
+                <span class="font-medium text-neutral-800">Suporte</span>
+                <span>Segunda a sábado: 08h às 20h</span>
+                <span>Domingos e feriados: 08h às 18h</span>
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="font-medium text-neutral-800">Comercial e financeiro</span>
+                <span>Segunda a sexta: 08h às 18h</span>
+                <span>Sábados: 08h às 12h</span>
+              </div>
             </div>
           </div>
         </div>
@@ -103,8 +117,11 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
       <div
         class="flex flex-col items-center gap-4 border-t border-neutral-300/70 pt-6 text-sm sm:flex-row sm:justify-between"
       >
+        <!-- Só a marca e os dados da empresa; o código e o design têm as licenças do repositório -->
         <p class="text-center sm:text-left">
-          © {{ year }} Duxnet. Todos os direitos reservados.
+          <span class="whitespace-nowrap">© 2008–{{ year }} Duxnet</span> ·
+          <span class="whitespace-nowrap">DUX TELECOM LTDA</span> ·
+          <span class="whitespace-nowrap">CNPJ 09.443.451/0001-78</span>
         </p>
         <a
           :href="portfolioUrl"
