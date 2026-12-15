@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
+import AppBanner from '@/components/AppBanner.vue'
 import Button from '@/components/Button.vue'
 import { whatsappLink } from '@/utils/whatsapp'
 import PlanCard, { type Plan } from '@/components/PlanCard.vue'
@@ -325,6 +326,9 @@ const supportFeatures = [
           </div>
         </template>
       </Tabs>
+
+      <!-- Aplicativo: fora das abas para aparecer em todas -->
+      <AppBanner />
     </div>
   </section>
 </template>
