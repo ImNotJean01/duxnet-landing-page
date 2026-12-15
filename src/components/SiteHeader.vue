@@ -13,7 +13,7 @@ const navLinks = [
   { label: 'Para sua empresa', to: { path: '/', hash: '#what-we-offer' } },
   { label: 'Sobre nossa internet', to: { path: '/', hash: '#our-internet' } },
   { label: 'Sobre nós', to: { path: '/', hash: '#about-us' } },
-  { label: 'Perguntas frequentes', to: { path: '/perguntas-frequentes' } },
+  { label: 'Perguntas frequentes', to: { path: '/common-questions' } },
 ]
 
 // Fica true assim que a página rola um pouco, para dar cor ao header

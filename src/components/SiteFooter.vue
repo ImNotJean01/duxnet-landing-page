@@ -123,7 +123,7 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
           <span class="whitespace-nowrap">DUX TELECOM LTDA</span> ·
           <span class="whitespace-nowrap">CNPJ 09.443.451/0001-78</span> ·
           <RouterLink
-            to="/contratos"
+            to="/documents"
             class="font-semibold text-neutral-900 transition-colors hover:text-red-600"
             >Documentos</RouterLink
           >

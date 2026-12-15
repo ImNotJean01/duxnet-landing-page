@@ -13,15 +13,22 @@ const router = createRouter({
     },
     {
       name: 'contracts',
-      path: '/contratos',
+      path: '/documents',
       component: () => import('@/views/ContractsView.vue'),
       meta: { title: 'Contratos - Duxnet' },
     },
     {
       name: 'faq',
-      path: '/perguntas-frequentes',
+      path: '/common-questions',
       component: () => import('@/views/FaqView.vue'),
       meta: { title: 'Perguntas frequentes - Duxnet' },
+    },
+    {
+      // Qualquer endereço que não existe
+      name: 'not-found',
+      path: '/:pathMatch(.*)*',
+      component: () => import('@/views/NotFoundView.vue'),
+      meta: { title: 'Página não encontrada - Duxnet' },
     },
   ],
   scrollBehavior(to, from, savedPosition) {
