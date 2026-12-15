@@ -77,19 +77,17 @@ const services = [
   },
 ]
 
-// Card "levantado" ao tocar/clicar (no celular não existe hover, então é assim que dá para ler)
+// Só no toque (celular/tablet): tocar num card o "levanta" para dar para ler, já que no toque
+// não existe hover. No computador, com mouse, quem levanta o card é o hover (no CSS), e
+// clicar não faz nada, para o card não ficar preso levantado.
 const raisedCard = ref<number | null>(null)
 
-function toggleCard(index: number) {
-  raisedCard.value = raisedCard.value === index ? null : index
-}
-
-// Usa eventos de "pointer" (dedo, mouse ou caneta) em vez de "click": em alguns navegadores e
-// simuladores de toque o toque não vira click. Se o dedo arrastar para rolar a página, o
-// navegador cancela o pointer e o card não muda.
+// Usa eventos de "pointer" em vez de "click": em alguns navegadores e simuladores de toque o
+// toque não vira click. Se o dedo arrastar para rolar a página, o navegador cancela o pointer
+// e o card não muda.
 function onCardPointerUp(event: PointerEvent, index: number) {
-  if (event.pointerType === 'mouse' && event.button !== 0) return
-  toggleCard(index)
+  if (event.pointerType === 'mouse') return
+  raisedCard.value = raisedCard.value === index ? null : index
 }
 
 // Tocar em qualquer lugar fora dos cards abaixa o card levantado
@@ -97,19 +95,8 @@ function onDocumentPointerDown(event: PointerEvent) {
   if (!(event.target as Element | null)?.closest('.stack-card')) raisedCard.value = null
 }
 
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') raisedCard.value = null
-}
-
-onMounted(() => {
-  document.addEventListener('pointerdown', onDocumentPointerDown)
-  document.addEventListener('keydown', onKeydown)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('pointerdown', onDocumentPointerDown)
-  document.removeEventListener('keydown', onKeydown)
-})
+onMounted(() => document.addEventListener('pointerdown', onDocumentPointerDown))
+onUnmounted(() => document.removeEventListener('pointerdown', onDocumentPointerDown))
 </script>
 
 <template>
@@ -161,19 +148,15 @@ onUnmounted(() => {
         <div
           v-for="(service, index) in services"
           :key="service.title"
-          class="stack-card absolute flex h-52 w-[52%] cursor-pointer flex-col select-none gap-2 rounded-2xl border p-3 shadow-xl outline-none focus-visible:ring-2 focus-visible:ring-red-500/60 sm:h-56 sm:w-[46%] sm:gap-2.5 sm:p-4"
+          class="stack-card absolute flex h-52 w-[52%] flex-col select-none gap-2 rounded-2xl border p-3 shadow-xl outline-none focus-visible:ring-2 focus-visible:ring-red-500/60 sm:h-56 sm:w-[46%] sm:gap-2.5 sm:p-4"
           :class="[
             service.featured
               ? 'border-red-500 bg-red-600 text-white shadow-red-900/20'
               : 'border-neutral-200 bg-white text-neutral-900 shadow-neutral-900/10',
             { 'is-raised': raisedCard === index },
           ]"
-          role="button"
           tabindex="0"
-          :aria-pressed="raisedCard === index"
           @pointerup="onCardPointerUp($event, index)"
-          @keydown.enter.prevent="toggleCard(index)"
-          @keydown.space.prevent="toggleCard(index)"
           :style="{
             left: `${service.x}%`,
             bottom: `${service.y}px`,
@@ -210,8 +193,11 @@ onUnmounted(() => {
     box-shadow 0.3s;
 }
 
-/* O card tocado/clicado (.is-raised) sobe, endireita um pouco e vem para a frente */
-.stack-card.is-raised {
+/* O card levantado sobe, endireita um pouco e vem para a frente:
+   - .is-raised: tocado no celular
+   - :focus-visible: navegando pelo teclado (Tab); abaixa sozinho quando o foco sai */
+.stack-card.is-raised,
+.stack-card:focus-visible {
   transform: rotate(calc(var(--rotate) / 2)) translateY(-16px);
   z-index: 10 !important;
 }

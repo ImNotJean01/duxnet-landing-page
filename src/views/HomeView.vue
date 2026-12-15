@@ -16,6 +16,8 @@ const clientAreaUrl = 'https://ixc.duxnet.com.br/central_assinante_web/login'
 const navLinks = [
   { label: 'Planos para você', href: '#what-we-offer' },
   { label: 'Para sua empresa', href: '#what-we-offer' },
+  { label: 'Sobre nossa internet', href: '#our-internet' },
+  { label: 'Onde atuamos', href: '#where-we-are' },
   { label: 'Sobre nós', href: '#about-us' },
 ]
 
@@ -34,7 +36,7 @@ watch(menuOpen, (open) => {
 })
 
 // Fecha o menu do celular se a tela crescer até o tamanho do desktop
-const desktop = window.matchMedia('(min-width: 1024px)')
+const desktop = window.matchMedia('(min-width: 1280px)')
 function onBreakpoint(event: MediaQueryListEvent) {
   if (event.matches) menuOpen.value = false
 }
@@ -70,7 +72,7 @@ onUnmounted(() => {
         </a>
 
         <!-- Desktop: links e botões na mesma linha -->
-        <nav class="hidden gap-6 lg:flex">
+        <nav class="hidden gap-5 text-sm whitespace-nowrap xl:flex 2xl:gap-6 2xl:text-base">
           <a
             v-for="link in navLinks"
             :key="link.label"
@@ -81,7 +83,7 @@ onUnmounted(() => {
           </a>
         </nav>
 
-        <div class="hidden gap-4 lg:flex">
+        <div class="hidden gap-3 text-sm whitespace-nowrap xl:flex 2xl:gap-4 2xl:text-base">
           <Button
             :href="clientAreaUrl"
             external
@@ -99,7 +101,7 @@ onUnmounted(() => {
         <!-- Celular/tablet: botão que abre o menu -->
         <button
           type="button"
-          class="flex size-10 cursor-pointer items-center justify-center rounded-full border border-neutral-300 bg-[#f4f4f5] lg:hidden"
+          class="flex size-10 cursor-pointer items-center justify-center rounded-full border border-neutral-300 bg-[#f4f4f5] xl:hidden"
           :aria-expanded="menuOpen"
           aria-controls="mobile-menu"
           :aria-label="menuOpen ? 'Fechar menu' : 'Abrir menu'"
@@ -113,7 +115,7 @@ onUnmounted(() => {
       <div
         v-show="menuOpen"
         id="mobile-menu"
-        class="flex h-[calc(100dvh-4rem)] flex-col gap-2 overflow-y-auto border-t bg-[#f4f4f5] border-neutral-200/70 px-4 pt-6 pb-8 sm:px-6 lg:hidden"
+        class="flex h-[calc(100dvh-4rem)] flex-col gap-2 overflow-y-auto border-t bg-[#f4f4f5] border-neutral-200/70 px-4 pt-6 pb-8 sm:px-6 xl:hidden"
       >
         <a
           v-for="link in navLinks"
