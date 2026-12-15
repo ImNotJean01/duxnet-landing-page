@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
-import BackgroundWord from '@/components/BackgroundWord.vue'
 import Button from '@/components/Button.vue'
 import { whatsappLink } from '@/utils/whatsapp'
 import PlanCard, { type Plan } from '@/components/PlanCard.vue'
@@ -142,13 +141,7 @@ const supportFeatures = [
 </script>
 
 <template>
-  <section
-    id="what-we-offer"
-    class="relative isolate scroll-mt-16 overflow-hidden bg-[#f4f4f5] px-5 py-16 sm:px-10 sm:py-24"
-  >
-    <!-- "DUXNET" gigante no fundo, cortado na borda esquerda -->
-    <BackgroundWord side="left" />
-
+  <section id="what-we-offer" class="scroll-mt-16 bg-[#f4f4f5] px-5 py-16 sm:px-10 sm:py-24">
     <div class="mx-auto flex max-w-6xl flex-col gap-12">
       <!-- Título -->
       <div class="mx-auto flex max-w-2xl flex-col items-center gap-4 text-center">
