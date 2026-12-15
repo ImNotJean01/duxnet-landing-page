@@ -9,10 +9,10 @@ defineProps<{
 const year = new Date().getFullYear()
 
 const links = [
-  { label: 'Planos', href: '#what-we-offer' },
-  { label: 'Nossa internet', href: '#our-internet' },
-  { label: 'Onde atuamos', href: '#where-we-are' },
-  { label: 'Sobre nós', href: '#about-us' },
+  { label: 'Planos', to: { path: '/', hash: '#what-we-offer' } },
+  { label: 'Nossa internet', to: { path: '/', hash: '#our-internet' } },
+  { label: 'Onde atuamos', to: { path: '/', hash: '#where-we-are' } },
+  { label: 'Sobre nós', to: { path: '/', hash: '#about-us' } },
 ]
 
 const socials = [
@@ -30,9 +30,9 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
       <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
         <!-- Marca -->
         <div class="flex flex-col gap-3">
-          <a href="#hero-section" class="w-fit">
+          <RouterLink to="/#hero-section" class="w-fit">
             <img src="/duxnet.png" alt="Duxnet - Internet Ultra Rápida" class="h-10 w-auto" />
-          </a>
+          </RouterLink>
           <p class="max-w-xs text-sm">
             Sempre gerando soluções: internet fibra na cidade e no campo, telefonia, ponto
             eletrônico e Duxmóvel.
@@ -58,14 +58,14 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
         <!-- Navegação -->
         <nav class="flex flex-col gap-3 text-sm">
           <span class="font-semibold text-neutral-900">Navegação</span>
-          <a
+          <RouterLink
             v-for="link in links"
             :key="link.label"
-            :href="link.href"
+            :to="link.to"
             class="w-fit transition-colors hover:text-red-600"
           >
             {{ link.label }}
-          </a>
+          </RouterLink>
           <a
             :href="clientAreaUrl"
             target="_blank"
@@ -121,7 +121,12 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
         <p class="text-center sm:text-left">
           <span class="whitespace-nowrap">© 2008–{{ year }} Duxnet</span> ·
           <span class="whitespace-nowrap">DUX TELECOM LTDA</span> ·
-          <span class="whitespace-nowrap">CNPJ 09.443.451/0001-78</span>
+          <span class="whitespace-nowrap">CNPJ 09.443.451/0001-78</span> ·
+          <RouterLink
+            to="/contratos"
+            class="font-semibold text-neutral-900 transition-colors hover:text-red-600"
+            >Documentos</RouterLink
+          >
         </p>
         <a
           :href="portfolioUrl"

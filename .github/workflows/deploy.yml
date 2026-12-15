@@ -49,6 +49,11 @@ jobs:
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
 
+      # O Pages só conhece o index.html; com esta cópia, abrir ou recarregar /contratos
+      # direto pelo endereço também carrega o site
+      - name: Permitir abrir as páginas internas pelo endereço
+        run: cp dist/index.html dist/404.html
+
       - name: Enviar o site gerado
         uses: actions/upload-pages-artifact@v3
         with:
