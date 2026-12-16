@@ -100,7 +100,8 @@ const highlights = [
 
         <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
           <Button
-            class="justify-center bg-red-600 px-6 py-3 font-medium text-white shadow-lg shadow-red-600/25 transition hover:bg-red-700"
+            variant="red"
+            class="justify-center px-6 py-3 font-medium"
             @click="scrollToSection('what-we-offer')"
           >
             Ver planos
@@ -111,9 +112,10 @@ const highlights = [
               whatsappLink('Olá! Gostaria de consultar a cobertura da Duxnet no meu endereço.')
             "
             external
-            class="justify-center border border-neutral-300 bg-white px-6 py-3 text-neutral-800 transition hover:border-neutral-400 hover:bg-neutral-50"
+            variant="light"
+            class="justify-center px-6 py-3"
           >
-            <Icon icon="lucide:map-pin" class="size-4 text-red-600" />
+            <Icon icon="lucide:map-pin" class="size-4" />
             Consultar cobertura
           </Button>
         </div>

@@ -136,11 +136,13 @@ const chipPlans: Plan[] = [
     <div class="mx-auto flex max-w-6xl flex-col gap-12">
       <!-- Título -->
       <div class="mx-auto flex max-w-2xl flex-col items-center gap-4 text-center">
-        <span v-reveal class="text-sm font-semibold tracking-wider text-red-600 uppercase">
-          O que oferecemos
-        </span>
+        <span
+          v-reveal
+          class="inline-flex items-center gap-2 text-sm font-semibold tracking-wider text-red-600 uppercase"
+          ><Icon icon="lucide:sparkles" class="size-4" />O que oferecemos</span
+        >
         <h2 v-reveal="90" class="text-3xl font-bold tracking-tight text-neutral-900 sm:text-5xl">
-          Um plano para cada lugar e cada necessidade
+          Um plano para cada lugar e <span class="text-red-600">cada necessidade</span>
         </h2>
         <p v-reveal="180" class="text-lg text-neutral-600">
           Da cidade ao campo, da sua casa à sua empresa: internet, telefonia, ponto eletrônico e
@@ -182,17 +184,19 @@ const chipPlans: Plan[] = [
 
           <!-- Via rádio: opção a mais, para áreas remotas -->
           <div
+            id="radio-plans"
             v-reveal
-            class="mx-auto mt-14 mb-8 flex max-w-2xl flex-col items-center gap-3 text-center"
+            class="scroll-mt-24 mx-auto mt-14 mb-8 flex max-w-2xl flex-col items-center gap-3 text-center"
           >
             <span
-              class="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-1 text-sm font-medium text-red-600"
+              class="inline-flex items-center gap-2 rounded-full bg-linear-to-br from-[#f2323a] to-[#d20a14] px-4 py-1.5 text-sm font-medium text-white shadow-md shadow-red-950/25"
             >
               <Icon icon="lucide:radio-tower" class="size-4" />
               Mais uma opção para você
             </span>
-            <h3 class="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-              Mora em uma área mais distante? Vá de internet via rádio
+            <h3 class="text-3xl font-bold tracking-tight text-balance text-neutral-900 sm:text-4xl">
+              Mora em uma área mais distante?
+              <span class="text-red-600">Vá de internet via rádio</span>
             </h3>
             <p class="text-neutral-600">
               Além da fibra, oferecemos internet via rádio para levar a qualidade Duxnet também às

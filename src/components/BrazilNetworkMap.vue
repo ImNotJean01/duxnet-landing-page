@@ -149,7 +149,7 @@ function resize() {
   const ctx = base.getContext('2d')
   if (!ctx) return
   for (const cell of cells) {
-    ctx.fillStyle = cell.kind === '.' ? '#c9c9cf' : '#f29a9a'
+    ctx.fillStyle = cell.kind === '.' ? '#c9c9cf' : '#8f8f98'
     square(ctx, cell, 0.66)
   }
 

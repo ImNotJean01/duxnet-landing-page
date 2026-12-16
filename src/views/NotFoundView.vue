@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
+import WaveBackground from '@/components/WaveBackground.vue'
+import { spreadWaves } from '@/utils/waves'
 import Button from '@/components/Button.vue'
 import { whatsappLink } from '@/utils/whatsapp'
 
@@ -8,12 +10,17 @@ const shortcuts = [
   { label: 'Perguntas frequentes', icon: 'lucide:circle-help', to: { path: '/common-questions' } },
   { label: 'Contratos', icon: 'lucide:file-text', to: { path: '/documents' } },
 ]
+
+// Mesmo fundo de fitas da hero
+const pageWaves = spreadWaves(7, 900, 9)
 </script>
 
 <template>
   <main
-    class="flex min-h-[80vh] items-center bg-[#f4f4f5] px-5 pt-28 pb-16 sm:px-10 sm:pt-36 sm:pb-24"
+    class="relative isolate overflow-hidden flex min-h-[80vh] items-center bg-[#f4f4f5] px-5 pt-28 pb-16 sm:px-10 sm:pt-36 sm:pb-24"
   >
+    <WaveBackground :waves="pageWaves" :height="900" />
+
     <div class="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
       <!-- "404" com o ícone de sem conexão no lugar do zero -->
       <div
@@ -22,7 +29,7 @@ const shortcuts = [
       >
         4
         <span
-          class="flex size-24 items-center justify-center rounded-full bg-linear-to-br from-red-500 to-red-700 text-white shadow-xl shadow-red-600/25 sm:size-32"
+          class="flex size-24 items-center justify-center rounded-full bg-linear-to-br from-red-500 to-red-700 text-white shadow-xl shadow-red-950/25 sm:size-32"
         >
           <Icon icon="lucide:wifi-off" class="size-12 sm:size-16" />
         </span>
@@ -40,17 +47,20 @@ const shortcuts = [
       <div class="flex flex-wrap justify-center gap-3">
         <RouterLink
           to="/"
-          class="inline-flex items-center gap-2 rounded-full bg-red-600 px-6 py-3 font-medium text-white shadow-md shadow-red-600/25 transition duration-200 hover:scale-105 hover:bg-red-700 active:scale-95 motion-reduce:hover:scale-100"
+          class="btn btn-red inline-flex items-center gap-2 rounded-full px-6 py-3 font-medium transition duration-200 hover:scale-105 active:scale-95 motion-reduce:hover:scale-100"
         >
           <Icon icon="lucide:house" class="size-4" />
           Voltar ao início
         </RouterLink>
         <Button
-          :href="whatsappLink('Olá! Vim pelo site da Duxnet e não encontrei a página que procurava.')"
+          :href="
+            whatsappLink('Olá! Vim pelo site da Duxnet e não encontrei a página que procurava.')
+          "
           external
-          class="border border-neutral-300 bg-[#f4f4f5] px-6 py-3 font-medium text-neutral-800 hover:bg-[#e4e4e7]"
+          variant="light"
+          class="px-6 py-3 font-medium"
         >
-          <Icon icon="lucide:message-circle" class="size-4 text-red-600" />
+          <Icon icon="lucide:message-circle" class="size-4" />
           Fale conosco
         </Button>
       </div>

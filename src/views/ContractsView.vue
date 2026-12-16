@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
+import WaveBackground from '@/components/WaveBackground.vue'
+import { spreadWaves } from '@/utils/waves'
 
 // Para publicar um contrato novo: adicione em "Atuais" e mova o anterior para "Antigos"
 const groups = [
@@ -34,10 +36,17 @@ const groups = [
     ],
   },
 ]
+
+// Mesmo fundo de fitas da hero
+const pageWaves = spreadWaves(7, 900, 6)
 </script>
 
 <template>
-  <main class="min-h-[70vh] bg-[#f4f4f5] px-5 pt-28 pb-16 sm:px-10 sm:pt-36 sm:pb-24">
+  <main
+    class="relative isolate overflow-hidden min-h-[70vh] bg-[#f4f4f5] px-5 pt-28 pb-16 sm:px-10 sm:pt-36 sm:pb-24"
+  >
+    <WaveBackground :waves="pageWaves" :height="900" />
+
     <div class="mx-auto flex max-w-6xl flex-col gap-12">
       <!-- Título -->
       <div class="flex flex-col items-start gap-4">
@@ -54,28 +63,23 @@ const groups = [
       </div>
 
       <section v-for="group in groups" :key="group.title" class="flex flex-col gap-5">
-        <h2 class="text-xl font-bold text-neutral-900">{{ group.title }}</h2>
+        <h2 class="text-2xl font-bold tracking-tight text-neutral-900">{{ group.title }}</h2>
         <ul class="grid gap-4 md:grid-cols-2">
           <li v-for="contract in group.contracts" :key="contract.href">
             <a
               :href="contract.href"
               target="_blank"
               rel="noopener noreferrer"
-              class="group flex h-full items-center gap-4 rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-red-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-red-500/60 focus-visible:outline-none"
+              class="group flex h-full items-center gap-4 rounded-3xl border border-neutral-200 bg-white p-6 shadow-lg shadow-red-900/5 transition hover:-translate-y-1 hover:border-red-500 hover:shadow-xl hover:shadow-red-900/10 motion-reduce:hover:translate-y-0 focus-visible:ring-2 focus-visible:ring-red-500/60 focus-visible:outline-none"
             >
-              <span
-                class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-red-500 to-red-700 text-xs font-bold tracking-wide text-white"
-              >
+              <span class="icon-chip size-14 rounded-2xl text-sm font-bold tracking-wide">
                 PDF
               </span>
               <span class="flex min-w-0 flex-col gap-1">
                 <span class="font-bold text-neutral-900">{{ contract.name }}</span>
                 <span class="text-sm text-neutral-600">{{ contract.description }}</span>
               </span>
-              <Icon
-                icon="lucide:external-link"
-                class="ml-auto size-5 shrink-0 text-neutral-400 transition-colors group-hover:text-red-600"
-              />
+              <Icon icon="lucide:external-link" class="ml-auto size-5 shrink-0 text-red-600" />
             </a>
           </li>
         </ul>

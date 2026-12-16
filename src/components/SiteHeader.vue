@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
 import Button from '@/components/Button.vue'
-import { plansTab, type PlansTab } from '@/utils/plansTab'
+import HeaderDropdown, { type HeaderDropdownOption } from '@/components/HeaderDropdown.vue'
+import { plansTab } from '@/utils/plansTab'
 import { whatsappLink } from '@/utils/whatsapp'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 
@@ -11,16 +12,43 @@ defineProps<{
 
 const plansSection = { path: '/', hash: '#what-we-offer' }
 
-// Opções de "Planos para você": cada uma abre a seção dos planos na aba correspondente
-const planOptions: { label: string; icon: string; tab: PlansTab }[] = [
-  { label: 'Planos área urbana', icon: 'lucide:building', tab: 'urbana' },
-  { label: 'Planos área rural', icon: 'lucide:tractor', tab: 'rural' },
-  { label: 'Duxmóvel', icon: 'lucide:smartphone', tab: 'chip' },
+// Links com opções. `tab` é a aba da seção dos planos que a opção abre; em "Para sua empresa" é
+// sempre a mesma, e o que muda é a faixa dela até onde a página rola.
+const navGroups: { label: string; options: HeaderDropdownOption[] }[] = [
+  {
+    label: 'Planos para você',
+    options: [
+      { label: 'Planos área urbana', icon: 'lucide:building', to: plansSection, tab: 'urbana' },
+      { label: 'Planos área rural', icon: 'lucide:tractor', to: plansSection, tab: 'rural' },
+      { label: 'Duxmóvel', icon: 'lucide:smartphone', to: plansSection, tab: 'chip' },
+    ],
+  },
+  {
+    label: 'Para sua empresa',
+    options: [
+      {
+        label: 'Ponto eletrônico',
+        icon: 'lucide:fingerprint',
+        to: { path: '/', hash: '#time-clock' },
+        tab: 'empresas',
+      },
+      {
+        label: 'Telefonia',
+        icon: 'lucide:phone-call',
+        to: { path: '/', hash: '#telephony' },
+        tab: 'empresas',
+      },
+      {
+        label: 'Planos fibra',
+        icon: 'lucide:wifi',
+        to: { path: '/', hash: '#business-plans' },
+        tab: 'empresas',
+      },
+    ],
+  },
 ]
 
-// `tab` é a aba dos planos que o link abre
-const navLinks: { label: string; to: { path: string; hash?: string }; tab?: PlansTab }[] = [
-  { label: 'Para sua empresa', to: plansSection, tab: 'empresas' },
+const navLinks = [
   { label: 'Sobre nossa internet', to: { path: '/', hash: '#our-internet' } },
   { label: 'Sobre nós', to: { path: '/', hash: '#about-us' } },
   { label: 'Perguntas frequentes', to: { path: '/common-questions' } },
@@ -30,53 +58,12 @@ const navLinks: { label: string; to: { path: string; hash?: string }; tab?: Plan
 const scrolled = ref(false)
 // Menu do celular aberto/fechado
 const menuOpen = ref(false)
-// Opções de "Planos para você" abertas no menu do celular
-const plansOpen = ref(false)
+// Grupo de opções aberto no menu do celular
+const openGroup = ref<string | null>(null)
 
-// Dropdown de "Planos para você" no desktop: abre ao passar o mouse; no toque e no teclado, com
-// um clique
-const dropdown = ref<HTMLElement | null>(null)
-const dropdownButton = ref<HTMLButtonElement | null>(null)
-const dropdownOpen = ref(false)
-let closeTimer: ReturnType<typeof setTimeout> | undefined
-
-function onDropdownEnter(event: PointerEvent) {
-  if (event.pointerType !== 'mouse') return
-  clearTimeout(closeTimer)
-  dropdownOpen.value = true
-}
-
-// Espera um instante, para não fechar se o mouse só escapar um pouco
-function onDropdownLeave(event: PointerEvent) {
-  if (event.pointerType !== 'mouse') return
-  clearTimeout(closeTimer)
-  closeTimer = setTimeout(() => (dropdownOpen.value = false), 150)
-}
-
-function onDropdownClick(event: MouseEvent) {
-  // Com o mouse em cima já está aberto: clicar não deve fechar
-  const withMouse = (event as PointerEvent).pointerType === 'mouse'
-  dropdownOpen.value = withMouse || !dropdownOpen.value
-}
-
-function onDropdownFocusOut(event: FocusEvent) {
-  // Sem destino (clique numa área vazia ou troca de janela), quem fecha é o mouse ou o toque fora
-  const target = event.relatedTarget as Node | null
-  if (target && !dropdown.value?.contains(target)) dropdownOpen.value = false
-}
-
-function closeDropdownWithEscape() {
-  if (!dropdownOpen.value) return
-  dropdownOpen.value = false
-  dropdownButton.value?.focus()
-}
-
-function onDocumentPointerDown(event: PointerEvent) {
-  if (!dropdown.value?.contains(event.target as Node)) dropdownOpen.value = false
-}
-
-function openPlansTab(tab?: PlansTab) {
-  if (tab) plansTab.value = tab
+function chooseMobileOption(option: HeaderDropdownOption) {
+  plansTab.value = option.tab
+  menuOpen.value = false
 }
 
 function onScroll() {
@@ -86,7 +73,7 @@ function onScroll() {
 // Com o menu aberto (tela cheia), a página atrás não rola
 watch(menuOpen, (open) => {
   document.documentElement.style.overflow = open ? 'hidden' : ''
-  if (!open) plansOpen.value = false
+  if (!open) openGroup.value = null
 })
 
 // Fecha o menu do celular se a tela crescer até o tamanho do desktop
@@ -99,15 +86,12 @@ onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
   desktop.addEventListener('change', onBreakpoint)
-  document.addEventListener('pointerdown', onDocumentPointerDown)
 })
 
 onUnmounted(() => {
   document.documentElement.style.overflow = ''
   window.removeEventListener('scroll', onScroll)
   desktop.removeEventListener('change', onBreakpoint)
-  document.removeEventListener('pointerdown', onDocumentPointerDown)
-  clearTimeout(closeTimer)
 })
 </script>
 
@@ -129,74 +113,32 @@ onUnmounted(() => {
 
       <!-- Desktop: links e botões na mesma linha -->
       <nav class="hidden gap-5 text-sm whitespace-nowrap xl:flex 2xl:gap-6 2xl:text-base">
-        <div
-          ref="dropdown"
-          class="relative"
-          @pointerenter="onDropdownEnter"
-          @pointerleave="onDropdownLeave"
-          @focusout="onDropdownFocusOut"
-          @keydown.esc="closeDropdownWithEscape"
-        >
-          <button
-            ref="dropdownButton"
-            type="button"
-            class="inline-flex cursor-pointer items-center gap-1 rounded-sm transition-colors outline-none hover:text-red-600 focus-visible:ring-2 focus-visible:ring-red-500/60"
-            :class="{ 'text-red-600': dropdownOpen }"
-            :aria-expanded="dropdownOpen"
-            aria-controls="plans-dropdown"
-            @click="onDropdownClick"
-          >
-            Planos para você
-            <Icon
-              icon="lucide:chevron-down"
-              class="size-4 transition-transform duration-200 motion-reduce:transition-none"
-              :class="{ 'rotate-180': dropdownOpen }"
-            />
-          </button>
-
-          <!-- O espaço acima do painel (pt-3) faz parte dele: o mouse passa do link às opções sem fechar -->
-          <Transition name="plans-dropdown">
-            <div v-show="dropdownOpen" id="plans-dropdown" class="absolute top-full -left-4 pt-3">
-              <div
-                class="flex min-w-56 flex-col rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl shadow-neutral-900/10"
-              >
-                <RouterLink
-                  v-for="option in planOptions"
-                  :key="option.tab"
-                  :to="plansSection"
-                  class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors outline-none hover:bg-red-50 hover:text-red-600 focus-visible:bg-red-50 focus-visible:text-red-600"
-                  @click="(openPlansTab(option.tab), (dropdownOpen = false))"
-                >
-                  <Icon :icon="option.icon" class="size-4 text-red-600" />
-                  {{ option.label }}
-                </RouterLink>
-              </div>
-            </div>
-          </Transition>
-        </div>
+        <HeaderDropdown
+          v-for="group in navGroups"
+          :key="group.label"
+          :label="group.label"
+          :options="group.options"
+        />
 
         <RouterLink
           v-for="link in navLinks"
           :key="link.label"
           :to="link.to"
           class="transition-colors hover:text-red-600"
-          @click="openPlansTab(link.tab)"
         >
           {{ link.label }}
         </RouterLink>
       </nav>
 
       <div class="hidden gap-3 text-sm whitespace-nowrap xl:flex 2xl:gap-4 2xl:text-base">
-        <Button
-          :href="clientAreaUrl"
-          external
-          class="border border-neutral-300 bg-[#f4f4f5] transition hover:bg-[#e4e4e7]"
+        <Button :href="clientAreaUrl" external variant="light"
           ><Icon icon="lucide:user" class="size-4" />Área do cliente</Button
         >
         <Button
           :href="whatsappLink('Olá! Vim pelo site da Duxnet e gostaria de falar com vocês.')"
           external
-          class="bg-red-600 font-medium text-white shadow-md shadow-red-600/25 transition hover:bg-red-700"
+          variant="red"
+          class="font-medium"
           ><Icon icon="lucide:message-circle" class="size-4" />Fale conosco</Button
         >
       </div>
@@ -220,79 +162,60 @@ onUnmounted(() => {
       id="mobile-menu"
       class="flex h-[calc(100dvh-4rem)] flex-col gap-2 overflow-y-auto border-t bg-[#f4f4f5] border-neutral-200/70 px-4 pt-6 pb-8 sm:px-6 xl:hidden"
     >
-      <button
-        type="button"
-        class="flex cursor-pointer items-center justify-between rounded-2xl px-3 py-4 text-xl font-semibold text-neutral-900 transition-colors hover:bg-[#e4e4e7] hover:text-red-600"
-        :aria-expanded="plansOpen"
-        aria-controls="mobile-plans"
-        @click="plansOpen = !plansOpen"
-      >
-        Planos para você
-        <Icon
-          icon="lucide:chevron-down"
-          class="size-5 text-red-600 transition-transform duration-200 motion-reduce:transition-none"
-          :class="{ 'rotate-180': plansOpen }"
-        />
-      </button>
-      <div v-show="plansOpen" id="mobile-plans" class="flex flex-col gap-1 pl-3">
-        <RouterLink
-          v-for="option in planOptions"
-          :key="option.tab"
-          :to="plansSection"
-          class="flex items-center gap-3 rounded-2xl px-3 py-3 text-lg font-medium text-neutral-700 transition-colors hover:bg-[#e4e4e7] hover:text-red-600"
-          @click="(openPlansTab(option.tab), (menuOpen = false))"
+      <template v-for="(group, index) in navGroups" :key="group.label">
+        <button
+          type="button"
+          class="flex cursor-pointer items-center justify-between rounded-2xl px-3 py-4 text-xl font-semibold text-neutral-900 transition-colors hover:bg-[#e4e4e7] hover:text-red-600"
+          :aria-expanded="openGroup === group.label"
+          :aria-controls="`mobile-group-${index}`"
+          @click="openGroup = openGroup === group.label ? null : group.label"
         >
-          <Icon :icon="option.icon" class="size-5 text-red-600" />
-          {{ option.label }}
-        </RouterLink>
-      </div>
+          {{ group.label }}
+          <Icon
+            icon="lucide:chevron-down"
+            class="size-5 text-red-600 transition-transform duration-200 motion-reduce:transition-none"
+            :class="{ 'rotate-180': openGroup === group.label }"
+          />
+        </button>
+        <div
+          v-show="openGroup === group.label"
+          :id="`mobile-group-${index}`"
+          class="flex flex-col gap-1 pl-3"
+        >
+          <RouterLink
+            v-for="option in group.options"
+            :key="option.label"
+            :to="option.to"
+            class="flex items-center gap-3 rounded-2xl px-3 py-3 text-lg font-medium text-neutral-700 transition-colors hover:bg-[#e4e4e7] hover:text-red-600"
+            @click="chooseMobileOption(option)"
+          >
+            <Icon :icon="option.icon" class="size-5 text-red-600" />
+            {{ option.label }}
+          </RouterLink>
+        </div>
+      </template>
       <RouterLink
         v-for="link in navLinks"
         :key="link.label"
         :to="link.to"
         class="flex items-center justify-between rounded-2xl px-3 py-4 text-xl font-semibold text-neutral-900 transition-colors hover:bg-[#e4e4e7] hover:text-red-600"
-        @click="(openPlansTab(link.tab), (menuOpen = false))"
+        @click="menuOpen = false"
       >
         {{ link.label }}
         <Icon icon="lucide:chevron-right" class="size-5 text-red-600" />
       </RouterLink>
       <div class="mt-auto flex flex-col gap-3 sm:flex-row">
-        <Button
-          :href="clientAreaUrl"
-          external
-          class="w-full justify-center border border-neutral-300 bg-[#f4f4f5] py-3 transition hover:bg-[#e4e4e7]"
+        <Button :href="clientAreaUrl" external variant="light" class="w-full justify-center py-3"
           ><Icon icon="lucide:user" class="size-4" />Área do cliente</Button
         >
         <Button
           :href="whatsappLink('Olá! Vim pelo site da Duxnet e gostaria de falar com vocês.')"
           external
-          class="w-full justify-center bg-red-600 py-3 font-medium text-white shadow-md shadow-red-600/25 transition hover:bg-red-700"
+          variant="red"
+          class="w-full justify-center py-3 font-medium"
           ><Icon icon="lucide:message-circle" class="size-4" />Fale conosco</Button
         >
       </div>
     </div>
   </header>
 </template>
-
-<style scoped>
-/* O dropdown de planos aparece descendo de leve */
-.plans-dropdown-enter-active,
-.plans-dropdown-leave-active {
-  transition:
-    opacity 0.16s ease-out,
-    translate 0.16s ease-out;
-}
-
-.plans-dropdown-enter-from,
-.plans-dropdown-leave-to {
-  opacity: 0;
-  translate: 0 -6px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .plans-dropdown-enter-active,
-  .plans-dropdown-leave-active {
-    transition: none;
-  }
-}
-</style>

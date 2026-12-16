@@ -2,6 +2,7 @@
 import { Icon } from '@iconify/vue'
 import Button from '@/components/Button.vue'
 import PlanCard, { type Plan } from '@/components/PlanCard.vue'
+import RedBackdrop from '@/components/RedBackdrop.vue'
 import { vReveal } from '@/utils/reveal'
 import { whatsappLink } from '@/utils/whatsapp'
 
@@ -77,7 +78,8 @@ const businessPlans: Plan[] = [
   <!-- A margem negativa cancela o respiro do fim da seção: a última faixa encosta na próxima seção -->
   <div class="-mb-16 sm:-mb-24">
     <!-- Ponto eletrônico integrado com o Secullum RH -->
-    <div class="band bg-linear-to-br from-red-600 to-red-800 text-white">
+    <div id="time-clock" class="band isolate scroll-mt-16 text-white">
+      <RedBackdrop />
       <Icon
         icon="lucide:fingerprint"
         aria-hidden="true"
@@ -97,7 +99,7 @@ const businessPlans: Plan[] = [
           <h3 v-reveal="90" class="text-3xl font-bold tracking-tight sm:text-5xl">
             Sistema de ponto eletrônico integrado com o Secullum RH
           </h3>
-          <div v-reveal="180" class="flex flex-col gap-3 text-red-50 sm:text-lg">
+          <div v-reveal="180" class="flex flex-col gap-3 text-white sm:text-lg">
             <p>
               Seus funcionários registram o ponto e as marcações caem automaticamente no Secullum
               RH. Menos trabalho para o RH, menos erros e o controle de jornada da sua equipe sempre
@@ -124,7 +126,8 @@ const businessPlans: Plan[] = [
               whatsappLink('Olá! Tenho interesse no ponto eletrônico integrado com o Secullum RH.')
             "
             external
-            class="bg-white px-6 py-3 font-medium text-red-700 shadow-md hover:bg-red-50"
+            variant="white"
+            class="px-6 py-3 font-medium"
           >
             Quero o ponto integrado
             <Icon icon="lucide:arrow-right" class="size-4" />
@@ -172,7 +175,7 @@ const businessPlans: Plan[] = [
     </div>
 
     <!-- Telefonia -->
-    <div class="band bg-white">
+    <div id="telephony" class="band scroll-mt-16 bg-white">
       <div class="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
         <div class="flex flex-col items-start gap-6">
           <span
@@ -183,7 +186,7 @@ const businessPlans: Plan[] = [
             Telefonia
           </span>
           <h3 v-reveal="90" class="text-3xl font-bold tracking-tight text-neutral-900 sm:text-5xl">
-            A Duxnet também tem serviços de telefonia
+            A Duxnet também tem <span class="text-red-600">serviços de telefonia</span>
           </h3>
           <p v-reveal="180" class="text-neutral-600 sm:text-lg">
             Internet e telefonia com a mesma empresa e o mesmo atendimento. Fale com a gente e monte
@@ -195,9 +198,7 @@ const businessPlans: Plan[] = [
               :key="feature.text"
               class="flex items-center gap-3 text-neutral-800"
             >
-              <span
-                class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600"
-              >
+              <span class="icon-chip size-10 rounded-xl">
                 <Icon :icon="feature.icon" class="size-5" />
               </span>
               {{ feature.text }}
@@ -207,7 +208,8 @@ const businessPlans: Plan[] = [
             v-reveal="360"
             :href="whatsappLink('Olá! Gostaria de conhecer os serviços de telefonia da Duxnet.')"
             external
-            class="bg-red-600 px-6 py-3 font-medium text-white shadow-md shadow-red-600/25 hover:bg-red-700"
+            variant="red"
+            class="px-6 py-3 font-medium"
           >
             Conhecer a telefonia
             <Icon icon="lucide:arrow-right" class="size-4" />
@@ -221,11 +223,11 @@ const businessPlans: Plan[] = [
           class="relative mx-auto aspect-square w-full max-w-md lg:order-first"
         >
           <span
-            class="absolute inset-[7%] rounded-full border-2 border-dashed border-red-200"
+            class="absolute inset-[7%] rounded-full border-2 border-dashed border-red-500"
           ></span>
-          <span class="absolute inset-[20%] rounded-full bg-red-50"></span>
+          <span class="absolute inset-[20%] rounded-full bg-neutral-100"></span>
           <span
-            class="absolute inset-[32%] flex items-center justify-center rounded-full bg-red-600 text-white shadow-2xl shadow-red-600/40"
+            class="absolute inset-[32%] flex items-center justify-center rounded-full bg-red-600 text-white shadow-2xl shadow-red-950/25"
           >
             <span class="ring-wave absolute inset-0 rounded-full border-2 border-red-500"></span>
             <Icon icon="lucide:phone-call" class="size-1/2" />
@@ -243,7 +245,7 @@ const businessPlans: Plan[] = [
     </div>
 
     <!-- Planos empresariais e atendimento -->
-    <div class="band bg-[#ededee]">
+    <div id="business-plans" class="band scroll-mt-16 bg-[#ededee]">
       <div class="mx-auto flex w-full max-w-6xl flex-col gap-10">
         <div class="mx-auto flex max-w-2xl flex-col items-center gap-4 text-center">
           <span
@@ -254,7 +256,7 @@ const businessPlans: Plan[] = [
             Planos empresariais
           </span>
           <h3 v-reveal="90" class="text-3xl font-bold tracking-tight text-neutral-900 sm:text-5xl">
-            Internet fibra para a sua empresa
+            Internet fibra <span class="text-red-600">para a sua empresa</span>
           </h3>
         </div>
 
@@ -271,9 +273,7 @@ const businessPlans: Plan[] = [
           v-reveal
           class="flex flex-col gap-5 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8 md:flex-row md:items-center"
         >
-          <span
-            class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-600"
-          >
+          <span class="icon-chip size-12 rounded-2xl">
             <Icon icon="lucide:headset" class="size-6" />
           </span>
           <div class="flex flex-col gap-1">
@@ -292,9 +292,10 @@ const businessPlans: Plan[] = [
               )
             "
             external
-            class="w-fit shrink-0 border border-neutral-300 bg-[#f4f4f5] px-6 py-3 font-medium text-neutral-800 hover:bg-[#e4e4e7] md:ml-auto"
+            variant="light"
+            class="w-fit shrink-0 px-6 py-3 font-medium md:ml-auto"
           >
-            <Icon icon="lucide:message-circle" class="size-4 text-red-600" />
+            <Icon icon="lucide:message-circle" class="size-4" />
             Falar com um atendente
           </Button>
         </div>

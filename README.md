@@ -45,11 +45,14 @@ src/
 │   ├── WhatWeOfferSection.vue  # Planos (urbano, rural, empresas, Duxmóvel)
 │   ├── BusinessSolutions.vue   # Aba Empresas: ponto eletrônico, telefonia e planos, em faixas
 │   ├── AppBanner.vue           # Seção do aplicativo Duxnet
+│   ├── HeaderDropdown.vue      # Link do header com opções (desktop)
+│   ├── RedBackdrop.vue         # Fundo dos painéis em vermelho vivo (degradê, fitas e quadradinhos)
 │   ├── OurInternetSection.vue  # Rede mesh, ponto secundário, RB/MikroTik, AP, eventos
 │   ├── AboutSection.vue        # Missão, visão, valores e atendimento
 │   ├── SiteFooter.vue          # Footer com direitos e créditos
 │   ├── PlanCard.vue            # Card de plano
 │   ├── StreamingBanner.vue     # ITTV e Watch + HBO Max
+│   ├── DuxnetAtom.vue          # Logo da Duxnet como núcleo de um átomo
 │   ├── WaveBackground.vue      # Fundo com as fitas cinza
 │   ├── AnimatedWaveBackground.vue # Fundo da hero: as fitas cinza ondulando
 │   ├── BrazilNetworkMap.vue    # Mapa do Brasil em quadradinhos que se comunicam

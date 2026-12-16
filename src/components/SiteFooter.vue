@@ -25,7 +25,9 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
 </script>
 
 <template>
-  <footer class="border-t border-neutral-200 bg-[#ededee] px-5 pt-14 pb-8 text-neutral-600 sm:px-10">
+  <footer
+    class="border-t border-neutral-200 bg-[#ededee] px-5 pt-14 pb-8 text-neutral-600 sm:px-10"
+  >
     <div class="mx-auto flex max-w-6xl flex-col gap-10">
       <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
         <!-- Marca -->
@@ -134,7 +136,11 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
           rel="noopener noreferrer"
           class="group inline-flex items-center gap-2 rounded-full px-3 py-1.5 transition-colors hover:bg-[#e4e4e7] hover:text-neutral-900"
         >
-          <img src="/pedro-logo.png" alt="" class="h-6 w-auto transition-transform group-hover:-rotate-12" />
+          <img
+            src="/pedro-logo.png"
+            alt=""
+            class="h-6 w-auto transition-transform group-hover:-rotate-12"
+          />
           Made by <span class="font-semibold text-neutral-900">Pedro</span>
         </a>
       </div>

@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { hashTabs, plansTab } from '@/utils/plansTab'
 import HomeView from '@/views/HomeView.vue'
 
 const defaultTitle = 'Duxnet - internet ultra rápida'
@@ -39,11 +40,27 @@ const router = createRouter({
     const section = to.hash ? document.getElementById(to.hash.slice(1)) : null
     if (section) {
       // Respeita o scroll-mt-* da seção, para ela não ficar atrás do cabeçalho fixo
-      const top = parseFloat(getComputedStyle(section).scrollMarginTop) || 0
-      return { el: section, top, behavior }
+      let top = -(parseFloat(getComputedStyle(section).scrollMarginTop) || 0)
+      // Soma os offsetTop em vez de medir na tela: assim não conta o deslocamento das animações
+      // de entrada, que ainda vai sumir
+      for (
+        let element: HTMLElement | null = section;
+        element;
+        element = element.offsetParent as HTMLElement | null
+      ) {
+        top += element.offsetTop
+      }
+      return { top, behavior }
     }
     return { top: 0, behavior }
   },
+})
+
+// As partes de dentro das abas só existem com a aba aberta: abre antes de rolar até uma delas,
+// também quando a pessoa chega direto pelo link ou usa o botão voltar
+router.beforeEach((to) => {
+  const tab = hashTabs[to.hash]
+  if (tab) plansTab.value = tab
 })
 
 router.afterEach((to) => {

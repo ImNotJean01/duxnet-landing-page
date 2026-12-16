@@ -84,7 +84,7 @@ const ribbons = spreadWaves(6, 900, 11).map(wavePath)
         v-reveal="90"
         class="text-3xl font-bold tracking-tight text-balance text-neutral-900 sm:text-5xl"
       >
-        Praticidade na palma da sua mão
+        Praticidade na <span class="text-red-600">palma da sua mão</span>
       </h2>
       <p v-reveal="180" class="max-w-xl text-neutral-600 sm:text-lg">
         Com o aplicativo Duxnet você pode pagar suas faturas da internet e Duxmóvel, assinar seu
@@ -97,7 +97,9 @@ const ribbons = spreadWaves(6, 900, 11).map(wavePath)
           :key="feature.text"
           class="flex items-center gap-3 text-sm text-neutral-700"
         >
-          <Icon :icon="feature.icon" class="size-5 shrink-0 text-red-600" />
+          <span class="icon-chip size-9 rounded-xl">
+            <Icon :icon="feature.icon" class="size-5" />
+          </span>
           {{ feature.text }}
         </li>
       </ul>
@@ -108,7 +110,8 @@ const ribbons = spreadWaves(6, 900, 11).map(wavePath)
           :key="store.name"
           :href="store.href"
           external
-          class="bg-neutral-900 px-5 text-white shadow-md hover:bg-neutral-800"
+          variant="dark"
+          class="px-5"
         >
           <Icon :icon="store.icon" class="size-6 shrink-0" />
           <span class="flex flex-col text-left leading-tight">

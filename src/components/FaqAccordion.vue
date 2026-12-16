@@ -22,16 +22,14 @@ defineProps<{
       v-for="item in items"
       :key="item.question"
       :value="item.question"
-      class="rounded-3xl border border-neutral-200 bg-white shadow-sm transition-colors hover:border-red-300 data-[state=open]:border-red-300"
+      class="rounded-3xl border border-neutral-200 bg-white shadow-md shadow-red-900/5 transition hover:border-red-500 data-[state=open]:border-red-500 data-[state=open]:shadow-xl data-[state=open]:shadow-red-900/10"
     >
       <AccordionHeader as="h2">
         <AccordionTrigger
-          class="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-3xl px-5 py-5 text-left font-semibold text-neutral-900 outline-none focus-visible:ring-2 focus-visible:ring-red-500/60 sm:px-7"
+          class="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-3xl px-5 py-5 text-left font-semibold text-neutral-900 transition-colors outline-none hover:text-red-700 data-[state=open]:text-red-700 focus-visible:ring-2 focus-visible:ring-red-500/60 sm:px-7"
         >
           {{ item.question }}
-          <span
-            class="flex size-8 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 transition-colors group-data-[state=open]:bg-red-600 group-data-[state=open]:text-white"
-          >
+          <span class="icon-chip size-8 rounded-full">
             <Icon
               icon="lucide:chevron-down"
               class="size-5 transition-transform duration-300 group-data-[state=open]:rotate-180 motion-reduce:transition-none"
@@ -54,11 +52,9 @@ defineProps<{
 
             <ol v-else-if="block.type === 'steps'" class="flex flex-col gap-3">
               <li v-for="(line, step) in block.items" :key="line" class="flex items-start gap-3">
-                <span
-                  aria-hidden="true"
-                  class="flex size-6 shrink-0 items-center justify-center rounded-full bg-red-50 text-xs font-bold text-red-600"
-                  >{{ step + 1 }}</span
-                >
+                <span aria-hidden="true" class="icon-chip size-6 rounded-full text-xs font-bold">{{
+                  step + 1
+                }}</span>
                 {{ line }}
               </li>
             </ol>
@@ -67,7 +63,8 @@ defineProps<{
               v-else-if="block.type === 'link'"
               :href="block.href"
               external
-              class="bg-red-600 px-5 py-2.5 text-sm font-medium text-white shadow-md shadow-red-600/25 hover:bg-red-700"
+              variant="red"
+              class="px-5 py-2.5 text-sm font-medium"
             >
               <Icon :icon="block.icon" class="size-4" />
               {{ block.label }}

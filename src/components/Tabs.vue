@@ -34,7 +34,7 @@ if (active.value === undefined) active.value = props.items[0]?.value
     >
       <!-- Pílula vermelha que desliza até a aba ativa -->
       <TabsIndicator
-        class="absolute inset-y-1 left-0 w-(--reka-tabs-indicator-size) translate-x-(--reka-tabs-indicator-position) rounded-full bg-red-600 shadow-md shadow-red-600/25 transition-[width,translate] duration-300 ease-out motion-reduce:transition-none"
+        class="absolute inset-y-1 left-0 w-(--reka-tabs-indicator-size) translate-x-(--reka-tabs-indicator-position) rounded-full bg-linear-to-br from-[#f2323a] to-[#d20a14] shadow-md shadow-red-950/25 transition-[width,translate] duration-300 ease-out motion-reduce:transition-none"
       />
 
       <TabsTrigger

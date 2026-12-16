@@ -50,7 +50,7 @@ function mapsLink(store: Store) {
           >Onde atuamos</span
         >
         <h2 class="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-          Perto de você, com loja física
+          Perto de você, <span class="text-red-600">com loja física</span>
         </h2>
       </div>
 
@@ -60,7 +60,7 @@ function mapsLink(store: Store) {
           v-for="(store, index) in stores"
           :key="store.city"
           v-reveal="index * 90"
-          class="flex flex-col gap-2 rounded-2xl border border-neutral-200 bg-[#f4f4f5] p-4 sm:gap-3 sm:p-5"
+          class="flex flex-col gap-2 rounded-2xl border border-neutral-200 bg-white p-4 sm:gap-3 sm:p-5"
         >
           <span class="flex items-start gap-2 text-sm font-semibold text-neutral-900 sm:text-base">
             <Icon icon="lucide:map-pin" class="mt-0.5 size-4 shrink-0 text-red-600" />
@@ -84,16 +84,17 @@ function mapsLink(store: Store) {
 
       <!-- Atendimento sem loja física e região ao redor -->
       <div class="grid gap-4 md:grid-cols-2">
-        <div v-reveal class="flex items-start gap-4 rounded-2xl border border-dashed border-neutral-300 p-5">
-          <span
-            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600"
-          >
+        <div
+          v-reveal
+          class="flex items-start gap-4 rounded-2xl border border-dashed border-neutral-300 p-5"
+        >
+          <span class="icon-chip size-10 rounded-xl">
             <Icon icon="lucide:map-pinned" class="size-5" />
           </span>
           <div>
             <h3 class="font-semibold text-neutral-900">Nova Esperança – RO</h3>
             <p class="text-sm text-neutral-600">
-              Sem loja física, também atendedemos normalmente em Nova Esperança, Rondônia.
+              Sem loja física, também atendemos normalmente em Nova Esperança, Rondônia.
               <a
                 :href="
                   whatsappLink(
@@ -108,10 +109,11 @@ function mapsLink(store: Store) {
             </p>
           </div>
         </div>
-        <div v-reveal="90" class="flex items-start gap-4 rounded-2xl border border-dashed border-neutral-300 p-5">
-          <span
-            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600"
-          >
+        <div
+          v-reveal="90"
+          class="flex items-start gap-4 rounded-2xl border border-dashed border-neutral-300 p-5"
+        >
+          <span class="icon-chip size-10 rounded-xl">
             <Icon icon="lucide:tractor" class="size-5" />
           </span>
           <div>

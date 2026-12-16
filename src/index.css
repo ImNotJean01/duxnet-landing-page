@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* Hero background: soft off-white (easier on the eyes than pure white); the gray "flow" waves are an SVG inside the
    hero (see HeroSection.vue), like the Duxnet social media posts. */
@@ -19,5 +19,84 @@
 
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* Quadradinho dos ícones em destaque: degradê vermelho com um brilho em volta (dê o tamanho e o
+   arredondamento com as classes do Tailwind) */
+@layer components {
+  .icon-chip {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #f2323a, #d20a14);
+    box-shadow: 0 5px 12px -5px rgb(80 0 5 / 0.45);
+    color: white;
+  }
+}
+
+/* Aparência dos botões (Button.vue): `btn` mais uma das cores, `btn-red`, `btn-light`,
+   `btn-white` ou `btn-dark` */
+@layer components {
+  .btn {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid;
+  }
+
+  /* Reflexo: uma faixa de luz que atravessa o botão quando o mouse passa em cima */
+  .btn::after {
+    content: '';
+    position: absolute;
+    inset: -20% auto -20% 0;
+    width: 45%;
+    background: linear-gradient(to right, transparent, var(--btn-shine), transparent);
+    transform: translateX(-160%) skewX(-20deg);
+    pointer-events: none;
+  }
+
+  /* A transição só existe no hover: ao tirar o mouse, a faixa volta ao começo sem aparecer */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .btn:hover::after {
+      transform: translateX(330%) skewX(-20deg);
+      transition: transform 0.7s ease-out;
+    }
+  }
+
+  .btn-red {
+    --btn-shine: rgb(255 255 255 / 0.45);
+    border-color: #f2323a;
+    background: linear-gradient(120deg, #f2323a, #d20a14);
+    box-shadow: 0 6px 16px -6px rgb(80 0 5 / 0.45);
+    color: white;
+  }
+
+  .btn-dark {
+    --btn-shine: rgb(255 255 255 / 0.25);
+    border-color: #6b6b73;
+    background: #1c1c1f;
+    color: white;
+  }
+
+  .btn-light {
+    --btn-shine: rgb(24 24 27 / 0.12);
+    border-color: #c9c9cf;
+    background: linear-gradient(120deg, white, #f0f0f2);
+    box-shadow: 0 4px 14px -6px rgb(24 24 27 / 0.25);
+    color: #262626;
+  }
+
+  .btn-light svg {
+    color: #e7000b;
+  }
+
+  /* Para usar em cima de fundo vermelho */
+  .btn-white {
+    --btn-shine: rgb(24 24 27 / 0.14);
+    border-color: white;
+    background: linear-gradient(120deg, white, #ececef);
+    box-shadow: 0 6px 18px -6px rgb(69 10 10 / 0.5);
+    color: #b91c1c;
   }
 }
