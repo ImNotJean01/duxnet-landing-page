@@ -69,7 +69,7 @@ onUnmounted(() => cancelAnimationFrame(frame))
     :class="
       plan.featured
         ? 'border-red-600 text-white shadow-2xl shadow-red-950/25'
-        : 'border-neutral-200 bg-white text-neutral-900 shadow-lg shadow-red-900/5 hover:border-red-500 hover:shadow-xl hover:shadow-red-900/10'
+        : 'border-neutral-200 bg-surface text-neutral-900 shadow-lg shadow-red-900/5 hover:border-red-500 hover:shadow-xl hover:shadow-red-900/10'
     "
   >
     <!-- Barrinha de carregamento na borda de cima, cortada pelos cantos arredondados do card -->

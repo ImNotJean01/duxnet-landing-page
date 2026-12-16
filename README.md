@@ -53,6 +53,7 @@ src/
 │   ├── PlanCard.vue            # Card de plano
 │   ├── StreamingBanner.vue     # ITTV e Watch + HBO Max
 │   ├── DuxnetAtom.vue          # Logo da Duxnet como núcleo de um átomo
+│   ├── ThemeToggle.vue         # Botão de modo claro/escuro
 │   ├── WaveBackground.vue      # Fundo com as fitas cinza
 │   ├── AnimatedWaveBackground.vue # Fundo da hero: as fitas cinza ondulando
 │   ├── BrazilNetworkMap.vue    # Mapa do Brasil em quadradinhos que se comunicam

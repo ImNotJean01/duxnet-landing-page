@@ -1,9 +1,17 @@
 <!DOCTYPE html>
-<html lang="">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8">
     <link rel="icon" href="/duxnetlogo.ico">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+      // Antes de a página aparecer: a escolha salva ou, sem ela, o tema do aparelho (ver utils/theme.ts)
+      try {
+        var theme = localStorage.getItem('duxnet-theme')
+      } catch (error) {}
+      if (theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.add('dark')
+    </script>
     <title>Duxnet - internet ultra rápida</title>
   </head>
   <body>

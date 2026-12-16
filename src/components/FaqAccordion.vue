@@ -22,11 +22,11 @@ defineProps<{
       v-for="item in items"
       :key="item.question"
       :value="item.question"
-      class="rounded-3xl border border-neutral-200 bg-white shadow-md shadow-red-900/5 transition hover:border-red-500 data-[state=open]:border-red-500 data-[state=open]:shadow-xl data-[state=open]:shadow-red-900/10"
+      class="rounded-3xl border border-neutral-200 bg-surface shadow-md shadow-red-900/5 transition hover:border-red-500 data-[state=open]:border-red-500 data-[state=open]:shadow-xl data-[state=open]:shadow-red-900/10"
     >
       <AccordionHeader as="h2">
         <AccordionTrigger
-          class="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-3xl px-5 py-5 text-left font-semibold text-neutral-900 transition-colors outline-none hover:text-red-700 data-[state=open]:text-red-700 focus-visible:ring-2 focus-visible:ring-red-500/60 sm:px-7"
+          class="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-3xl px-5 py-5 text-left font-semibold text-neutral-900 transition-colors outline-none hover:text-red-700 dark:hover:text-red-500 data-[state=open]:text-red-700 dark:data-[state=open]:text-red-500 focus-visible:ring-2 focus-visible:ring-red-500/60 sm:px-7"
         >
           {{ item.question }}
           <span class="icon-chip size-8 rounded-full">

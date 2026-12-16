@@ -141,7 +141,7 @@ const businessPlans: Plan[] = [
           class="mx-auto flex w-full max-w-sm flex-col items-center"
         >
           <div
-            class="w-full rounded-3xl bg-white p-6 text-neutral-900 shadow-2xl shadow-red-950/40"
+            class="w-full rounded-3xl bg-surface p-6 text-neutral-900 shadow-2xl shadow-red-950/40"
           >
             <div class="flex items-center gap-4 border-b border-neutral-200 pb-5">
               <span
@@ -175,7 +175,7 @@ const businessPlans: Plan[] = [
     </div>
 
     <!-- Telefonia -->
-    <div id="telephony" class="band scroll-mt-16 bg-white">
+    <div id="telephony" class="band scroll-mt-16 bg-surface">
       <div class="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
         <div class="flex flex-col items-start gap-6">
           <span
@@ -235,7 +235,7 @@ const businessPlans: Plan[] = [
           <span
             v-for="extension in extensions"
             :key="extension.icon"
-            class="absolute flex size-14 -translate-1/2 items-center justify-center rounded-2xl border border-neutral-200 bg-white text-red-600 shadow-lg shadow-neutral-900/10 sm:size-16"
+            class="absolute flex size-14 -translate-1/2 items-center justify-center rounded-2xl border border-neutral-200 bg-surface text-red-600 shadow-lg shadow-black/10 sm:size-16"
             :style="{ left: `${extension.x}%`, top: `${extension.y}%` }"
           >
             <Icon :icon="extension.icon" class="size-6 sm:size-7" />
@@ -245,7 +245,7 @@ const businessPlans: Plan[] = [
     </div>
 
     <!-- Planos empresariais e atendimento -->
-    <div id="business-plans" class="band scroll-mt-16 bg-[#ededee]">
+    <div id="business-plans" class="band scroll-mt-16 bg-page-alt">
       <div class="mx-auto flex w-full max-w-6xl flex-col gap-10">
         <div class="mx-auto flex max-w-2xl flex-col items-center gap-4 text-center">
           <span
@@ -271,7 +271,7 @@ const businessPlans: Plan[] = [
 
         <div
           v-reveal
-          class="flex flex-col gap-5 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8 md:flex-row md:items-center"
+          class="flex flex-col gap-5 rounded-3xl border border-neutral-200 bg-surface p-6 shadow-sm sm:p-8 md:flex-row md:items-center"
         >
           <span class="icon-chip size-12 rounded-2xl">
             <Icon icon="lucide:headset" class="size-6" />

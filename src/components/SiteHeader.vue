@@ -1,8 +1,10 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
 import Button from '@/components/Button.vue'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import HeaderDropdown, { type HeaderDropdownOption } from '@/components/HeaderDropdown.vue'
 import { plansTab } from '@/utils/plansTab'
+import { isDark } from '@/utils/theme'
 import { whatsappLink } from '@/utils/whatsapp'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 
@@ -46,10 +48,18 @@ const navGroups: { label: string; options: HeaderDropdownOption[] }[] = [
       },
     ],
   },
+  {
+    label: 'Sobre nossa internet',
+    options: [
+      { label: 'Melhorar meu Wi-Fi', icon: 'lucide:wifi', to: { path: '/', hash: '#better-wifi' } },
+      { label: 'RB / MikroTik', icon: 'lucide:router', to: { path: '/', hash: '#mikrotik' } },
+      { label: 'Eventos', icon: 'lucide:party-popper', to: { path: '/', hash: '#events' } },
+      { label: 'Nossa fibra', icon: 'lucide:zap', to: { path: '/', hash: '#our-fiber' } },
+    ],
+  },
 ]
 
 const navLinks = [
-  { label: 'Sobre nossa internet', to: { path: '/', hash: '#our-internet' } },
   { label: 'Sobre nós', to: { path: '/', hash: '#about-us' } },
   { label: 'Perguntas frequentes', to: { path: '/common-questions' } },
 ]
@@ -62,7 +72,7 @@ const menuOpen = ref(false)
 const openGroup = ref<string | null>(null)
 
 function chooseMobileOption(option: HeaderDropdownOption) {
-  plansTab.value = option.tab
+  if (option.tab) plansTab.value = option.tab
   menuOpen.value = false
 }
 
@@ -99,20 +109,24 @@ onUnmounted(() => {
   <header
     class="fixed inset-x-0 top-0 z-50 border-b border-neutral-200/70 text-neutral-700 transition-colors duration-300"
     :class="
-      menuOpen
-        ? 'bg-[#f4f4f5]'
-        : scrolled
-          ? 'bg-[#f4f4f5]/95 shadow-sm backdrop-blur-md'
-          : 'bg-transparent'
+      menuOpen ? 'bg-page' : scrolled ? 'bg-page/95 shadow-sm backdrop-blur-md' : 'bg-transparent'
     "
   >
-    <div class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10 lg:py-4">
+    <div
+      class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10 lg:py-4 xl:px-8 min-[90rem]:px-10"
+    >
       <RouterLink to="/#hero-section" class="shrink-0" @click="menuOpen = false">
-        <img src="/duxnet.png" alt="Duxnet - Internet Ultra Rápida" class="h-9 w-auto lg:h-10" />
+        <img
+          :src="isDark ? '/duxnet-dark.png' : '/duxnet.png'"
+          alt="Duxnet - Internet Ultra Rápida"
+          class="h-9 w-auto lg:h-10"
+        />
       </RouterLink>
 
       <!-- Desktop: links e botões na mesma linha -->
-      <nav class="hidden gap-5 text-sm whitespace-nowrap xl:flex 2xl:gap-6 2xl:text-base">
+      <nav
+        class="hidden gap-4 text-sm whitespace-nowrap xl:flex min-[90rem]:gap-5 2xl:gap-6 2xl:text-base"
+      >
         <HeaderDropdown
           v-for="group in navGroups"
           :key="group.label"
@@ -130,7 +144,10 @@ onUnmounted(() => {
         </RouterLink>
       </nav>
 
-      <div class="hidden gap-3 text-sm whitespace-nowrap xl:flex 2xl:gap-4 2xl:text-base">
+      <div
+        class="hidden items-center gap-2 text-sm whitespace-nowrap xl:flex min-[90rem]:gap-3 2xl:gap-4 2xl:text-base"
+      >
+        <ThemeToggle />
         <Button :href="clientAreaUrl" external variant="light"
           ><Icon icon="lucide:user" class="size-4" />Área do cliente</Button
         >
@@ -143,29 +160,32 @@ onUnmounted(() => {
         >
       </div>
 
-      <!-- Celular/tablet: botão que abre o menu -->
-      <button
-        type="button"
-        class="flex size-10 cursor-pointer items-center justify-center rounded-full border border-neutral-300 bg-[#f4f4f5] xl:hidden"
-        :aria-expanded="menuOpen"
-        aria-controls="mobile-menu"
-        :aria-label="menuOpen ? 'Fechar menu' : 'Abrir menu'"
-        @click="menuOpen = !menuOpen"
-      >
-        <Icon :icon="menuOpen ? 'lucide:x' : 'lucide:menu'" class="size-5" />
-      </button>
+      <!-- Celular/tablet: tema e botão que abre o menu -->
+      <div class="flex gap-2 xl:hidden">
+        <ThemeToggle />
+        <button
+          type="button"
+          class="flex size-10 cursor-pointer items-center justify-center rounded-full border border-neutral-300 bg-page"
+          :aria-expanded="menuOpen"
+          aria-controls="mobile-menu"
+          :aria-label="menuOpen ? 'Fechar menu' : 'Abrir menu'"
+          @click="menuOpen = !menuOpen"
+        >
+          <Icon :icon="menuOpen ? 'lucide:x' : 'lucide:menu'" class="size-5" />
+        </button>
+      </div>
     </div>
 
     <!-- Menu do celular: ocupa a tela toda abaixo da barra do header (que tem 4rem) -->
     <div
       v-show="menuOpen"
       id="mobile-menu"
-      class="flex h-[calc(100dvh-4rem)] flex-col gap-2 overflow-y-auto border-t bg-[#f4f4f5] border-neutral-200/70 px-4 pt-6 pb-8 sm:px-6 xl:hidden"
+      class="flex h-[calc(100dvh-4rem)] flex-col gap-2 overflow-y-auto border-t bg-page border-neutral-200/70 px-4 pt-6 pb-8 sm:px-6 xl:hidden"
     >
       <template v-for="(group, index) in navGroups" :key="group.label">
         <button
           type="button"
-          class="flex cursor-pointer items-center justify-between rounded-2xl px-3 py-4 text-xl font-semibold text-neutral-900 transition-colors hover:bg-[#e4e4e7] hover:text-red-600"
+          class="flex cursor-pointer items-center justify-between rounded-2xl px-3 py-4 text-xl font-semibold text-neutral-900 transition-colors hover:bg-page-hover hover:text-red-600"
           :aria-expanded="openGroup === group.label"
           :aria-controls="`mobile-group-${index}`"
           @click="openGroup = openGroup === group.label ? null : group.label"
@@ -186,7 +206,7 @@ onUnmounted(() => {
             v-for="option in group.options"
             :key="option.label"
             :to="option.to"
-            class="flex items-center gap-3 rounded-2xl px-3 py-3 text-lg font-medium text-neutral-700 transition-colors hover:bg-[#e4e4e7] hover:text-red-600"
+            class="flex items-center gap-3 rounded-2xl px-3 py-3 text-lg font-medium text-neutral-700 transition-colors hover:bg-page-hover hover:text-red-600"
             @click="chooseMobileOption(option)"
           >
             <Icon :icon="option.icon" class="size-5 text-red-600" />
@@ -198,7 +218,7 @@ onUnmounted(() => {
         v-for="link in navLinks"
         :key="link.label"
         :to="link.to"
-        class="flex items-center justify-between rounded-2xl px-3 py-4 text-xl font-semibold text-neutral-900 transition-colors hover:bg-[#e4e4e7] hover:text-red-600"
+        class="flex items-center justify-between rounded-2xl px-3 py-4 text-xl font-semibold text-neutral-900 transition-colors hover:bg-page-hover hover:text-red-600"
         @click="menuOpen = false"
       >
         {{ link.label }}

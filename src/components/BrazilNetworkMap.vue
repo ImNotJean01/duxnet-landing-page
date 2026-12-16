@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { isDark, themeColor } from '@/utils/theme'
 import { brazilMap } from '@/data/brazilMap'
 
 // O Brasil desenhado com quadradinhos que "conversam": sinais vermelhos andam de um quadradinho
@@ -148,8 +149,10 @@ function resize() {
 
   const ctx = base.getContext('2d')
   if (!ctx) return
+  const squareColor = themeColor('--map-square')
+  const regionColor = themeColor('--map-region')
   for (const cell of cells) {
-    ctx.fillStyle = cell.kind === '.' ? '#c9c9cf' : '#8f8f98'
+    ctx.fillStyle = cell.kind === '.' ? squareColor : regionColor
     square(ctx, cell, 0.66)
   }
 
@@ -257,6 +260,8 @@ function updateAnimation() {
   lastTimestamp = performance.now()
   frame = requestAnimationFrame(tick)
 }
+
+watch(isDark, resize)
 
 onMounted(() => {
   signals = Array.from({ length: SIGNAL_COUNT }, createSignal)

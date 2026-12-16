@@ -43,7 +43,7 @@ const pageWaves = spreadWaves(7, 900, 6)
 
 <template>
   <main
-    class="relative isolate overflow-hidden min-h-[70vh] bg-[#f4f4f5] px-5 pt-28 pb-16 sm:px-10 sm:pt-36 sm:pb-24"
+    class="relative isolate overflow-hidden min-h-[70vh] bg-page px-5 pt-28 pb-16 sm:px-10 sm:pt-36 sm:pb-24"
   >
     <WaveBackground :waves="pageWaves" :height="900" />
 
@@ -70,7 +70,7 @@ const pageWaves = spreadWaves(7, 900, 6)
               :href="contract.href"
               target="_blank"
               rel="noopener noreferrer"
-              class="group flex h-full items-center gap-4 rounded-3xl border border-neutral-200 bg-white p-6 shadow-lg shadow-red-900/5 transition hover:-translate-y-1 hover:border-red-500 hover:shadow-xl hover:shadow-red-900/10 motion-reduce:hover:translate-y-0 focus-visible:ring-2 focus-visible:ring-red-500/60 focus-visible:outline-none"
+              class="group flex h-full items-center gap-4 rounded-3xl border border-neutral-200 bg-surface p-6 shadow-lg shadow-red-900/5 transition hover:-translate-y-1 hover:border-red-500 hover:shadow-xl hover:shadow-red-900/10 motion-reduce:hover:translate-y-0 focus-visible:ring-2 focus-visible:ring-red-500/60 focus-visible:outline-none"
             >
               <span class="icon-chip size-14 rounded-2xl text-sm font-bold tracking-wide">
                 PDF

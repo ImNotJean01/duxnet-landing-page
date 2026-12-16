@@ -1,9 +1,58 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Fundos do site: `bg-page`, `bg-page-alt`, `bg-page-hover` e `bg-surface` (cards e faixas claras) */
+@theme {
+  --color-page: #f4f4f5;
+  --color-page-alt: #ededee;
+  --color-page-hover: #e4e4e7;
+  --color-surface: #ffffff;
+}
+
+/* Cores dos desenhos: fitas do fundo e mapa do Brasil */
+:root {
+  color-scheme: light;
+  --wave-light: #f9f9fa;
+  --wave-mid: #ededef;
+  --wave-low: #e6e6e9;
+  --map-square: #c9c9cf;
+  --map-region: #8f8f98;
+}
+
+/* Modo escuro (utils/theme.ts): as mesmas classes, com outros valores. Os cinzas se invertem, então
+   `text-neutral-900` vira quase branco e `border-neutral-200` vira uma linha escura. O que é
+   escuro ou branco nos dois modos (painéis pretos e vermelhos) não usa essas cores. */
+.dark {
+  color-scheme: dark;
+  --color-page: #111113;
+  --color-page-alt: #0c0c0e;
+  --color-page-hover: #26262a;
+  --color-surface: #1a1a1d;
+  --color-neutral-100: #26262a;
+  --color-neutral-200: #303036;
+  --color-neutral-300: #45454d;
+  --color-neutral-500: #a1a1aa;
+  --color-neutral-600: #b8b8c0;
+  --color-neutral-700: #d4d4d8;
+  --color-neutral-800: #e4e4e7;
+  --color-neutral-900: #fafafa;
+  --color-red-600: #ff2a33;
+  --wave-light: #1d1d20;
+  --wave-mid: #161618;
+  --wave-low: #131315;
+  --map-square: #3a3a41;
+  --map-region: #777781;
+}
+
+body {
+  background: var(--color-page);
+}
+
 /* Hero background: soft off-white (easier on the eyes than pure white); the gray "flow" waves are an SVG inside the
    hero (see HeroSection.vue), like the Duxnet social media posts. */
 .hero-bg {
-  background: #f4f4f5;
+  background: var(--color-page);
 }
 
 /* Links do header (#what-we-offer etc.) rolam suavemente, exceto para quem prefere menos movimento */
@@ -89,6 +138,18 @@
 
   .btn-light svg {
     color: #e7000b;
+  }
+
+  .dark .btn-light {
+    --btn-shine: rgb(255 255 255 / 0.16);
+    border-color: #4a4a52;
+    background: linear-gradient(120deg, #2c2c31, #1f1f23);
+    box-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.6);
+    color: #f4f4f5;
+  }
+
+  .dark .btn-light svg {
+    color: #ff2a33;
   }
 
   /* Para usar em cima de fundo vermelho */

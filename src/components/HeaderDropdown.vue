@@ -7,8 +7,8 @@ export interface HeaderDropdownOption {
   label: string
   icon: string
   to: { path: string; hash?: string }
-  /** Aba da seção dos planos que a opção abre */
-  tab: PlansTab
+  /** Aba da seção dos planos que a opção abre, se for para lá */
+  tab?: PlansTab
 }
 
 defineProps<{
@@ -56,7 +56,7 @@ function closeWithEscape() {
 }
 
 function choose(option: HeaderDropdownOption) {
-  plansTab.value = option.tab
+  if (option.tab) plansTab.value = option.tab
   open.value = false
 }
 
@@ -110,7 +110,7 @@ onUnmounted(() => {
     <Transition name="dropdown">
       <div v-show="open" :id="panelId" class="absolute top-full -left-4 pt-3">
         <div
-          class="flex min-w-56 flex-col rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl shadow-neutral-900/10"
+          class="flex min-w-56 flex-col rounded-2xl border border-neutral-200 bg-surface p-1.5 shadow-xl shadow-black/10"
         >
           <RouterLink
             v-for="option in options"

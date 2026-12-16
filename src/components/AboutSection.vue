@@ -96,7 +96,7 @@ const service = [
 </script>
 
 <template>
-  <section id="about-us" class="scroll-mt-16 border-t border-neutral-200 bg-[#f4f4f5]">
+  <section id="about-us" class="scroll-mt-16 border-t border-neutral-200 bg-page">
     <!-- Quem somos, com os números da empresa -->
     <div class="relative isolate overflow-hidden px-5 py-16 sm:px-10 sm:py-24">
       <WaveBackground :waves="introWaves" />
@@ -126,7 +126,7 @@ const service = [
         </div>
 
         <dl
-          class="grid grid-cols-2 overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-xl shadow-neutral-900/5"
+          class="grid grid-cols-2 overflow-hidden rounded-3xl border border-neutral-200 bg-surface shadow-xl shadow-black/5"
         >
           <div
             v-for="(item, index) in numbers"
@@ -188,7 +188,7 @@ const service = [
     </div>
 
     <!-- Atendimento, com os horários -->
-    <div class="bg-white px-5 py-16 sm:px-10 sm:py-24">
+    <div class="bg-surface px-5 py-16 sm:px-10 sm:py-24">
       <div class="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
         <div class="flex flex-col items-start gap-8">
           <div class="flex flex-col gap-4">
@@ -226,7 +226,7 @@ const service = [
 
         <div
           v-reveal="180"
-          class="flex flex-col gap-7 rounded-3xl border border-neutral-200 bg-[#f4f4f5] p-6 sm:p-10"
+          class="flex flex-col gap-7 rounded-3xl border border-neutral-200 bg-page p-6 sm:p-10"
         >
           <h4 class="text-2xl font-bold tracking-tight text-neutral-900">
             Quando falar com a gente
@@ -240,7 +240,7 @@ const service = [
               <div
                 v-for="[days, time] in schedule.hours"
                 :key="days"
-                class="flex items-center justify-between gap-4 rounded-xl bg-white px-4 py-3"
+                class="flex items-center justify-between gap-4 rounded-xl bg-surface px-4 py-3"
               >
                 <dt class="text-neutral-600">{{ days }}</dt>
                 <dd class="font-bold whitespace-nowrap text-neutral-900 tabular-nums">

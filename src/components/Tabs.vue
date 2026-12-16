@@ -30,7 +30,7 @@ if (active.value === undefined) active.value = props.items[0]?.value
   -->
   <TabsRoot v-model="active" class="flex flex-col gap-6">
     <TabsList
-      class="relative inline-flex w-fit max-w-full items-center gap-0.5 self-center no-scrollbar overflow-x-auto rounded-full border border-neutral-200 bg-[#f4f4f5]/85 p-1 shadow-sm backdrop-blur-md"
+      class="relative inline-flex w-fit max-w-full items-center gap-0.5 self-center no-scrollbar overflow-x-auto rounded-full border border-neutral-200 bg-page/85 p-1 shadow-sm backdrop-blur-md"
     >
       <!-- Pílula vermelha que desliza até a aba ativa -->
       <TabsIndicator
@@ -57,7 +57,7 @@ if (active.value === undefined) active.value = props.items[0]?.value
       v-for="item in items"
       :key="item.value"
       :value="item.value"
-      class="tabs-content outline-none focus-visible:ring-2 focus-visible:ring-red-500/60 focus-visible:ring-offset-4"
+      class="tabs-content outline-none focus-visible:ring-2 focus-visible:ring-red-500/60 focus-visible:ring-offset-4 ring-offset-page"
     >
       <slot :name="item.value" />
     </TabsContent>

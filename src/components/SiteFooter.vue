@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
+import { isDark } from '@/utils/theme'
 import { whatsappLink } from '@/utils/whatsapp'
 
 defineProps<{
@@ -25,15 +26,17 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
 </script>
 
 <template>
-  <footer
-    class="border-t border-neutral-200 bg-[#ededee] px-5 pt-14 pb-8 text-neutral-600 sm:px-10"
-  >
+  <footer class="border-t border-neutral-200 bg-page-alt px-5 pt-14 pb-8 text-neutral-600 sm:px-10">
     <div class="mx-auto flex max-w-6xl flex-col gap-10">
       <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
         <!-- Marca -->
         <div class="flex flex-col gap-3">
           <RouterLink to="/#hero-section" class="w-fit">
-            <img src="/duxnet.png" alt="Duxnet - Internet Ultra Rápida" class="h-10 w-auto" />
+            <img
+              :src="isDark ? '/duxnet-dark.png' : '/duxnet.png'"
+              alt="Duxnet - Internet Ultra Rápida"
+              class="h-10 w-auto"
+            />
           </RouterLink>
           <p class="max-w-xs text-sm">
             Sempre gerando soluções: internet fibra na cidade e no campo, telefonia, ponto
@@ -49,7 +52,7 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
                 rel="noopener noreferrer"
                 :aria-label="`Duxnet no ${social.name}`"
                 :title="social.name"
-                class="flex size-10 items-center justify-center rounded-full border border-neutral-300 bg-[#f4f4f5] text-neutral-700 transition hover:scale-110 hover:border-red-600 hover:bg-red-600 hover:text-white motion-reduce:hover:scale-100"
+                class="flex size-10 items-center justify-center rounded-full border border-neutral-300 bg-page text-neutral-700 transition hover:scale-110 hover:border-red-600 hover:bg-red-600 hover:text-white motion-reduce:hover:scale-100"
               >
                 <Icon :icon="social.icon" class="size-5" />
               </a>
@@ -134,12 +137,12 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
           :href="portfolioUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="group inline-flex items-center gap-2 rounded-full px-3 py-1.5 transition-colors hover:bg-[#e4e4e7] hover:text-neutral-900"
+          class="group inline-flex items-center gap-2 rounded-full px-3 py-1.5 transition-colors hover:bg-page-hover hover:text-neutral-900"
         >
           <img
             src="/pedro-logo.png"
             alt=""
-            class="h-6 w-auto transition-transform group-hover:-rotate-12"
+            class="h-6 w-auto dark:invert transition-transform group-hover:-rotate-12"
           />
           Made by <span class="font-semibold text-neutral-900">Pedro</span>
         </a>

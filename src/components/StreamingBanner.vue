@@ -12,7 +12,7 @@ import { whatsappLink } from '@/utils/whatsapp'
        ilustração encostada na lateral. A margem negativa cancela o respiro do fim da seção, para a
        faixa encostar na próxima. -->
   <div
-    class="streaming-band mt-16 -mb-16 grid border-t border-neutral-200 bg-white sm:-mb-24 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-2"
+    class="streaming-band mt-16 -mb-16 grid border-t border-neutral-200 bg-surface sm:-mb-24 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-2"
   >
     <!-- Texto -->
     <div

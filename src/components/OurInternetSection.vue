@@ -96,7 +96,7 @@ const meshLinks = [
 </script>
 
 <template>
-  <section id="our-internet" class="scroll-mt-16 border-t border-neutral-200 bg-[#f4f4f5]">
+  <section id="our-internet" class="scroll-mt-16 border-t border-neutral-200 bg-page">
     <!-- Título -->
     <div
       class="mx-auto flex max-w-3xl flex-col items-center gap-4 px-5 py-16 text-center sm:px-10 sm:py-24"
@@ -119,7 +119,7 @@ const meshLinks = [
 
     <!-- Cobertura (mesh, AP e ponto secundário): faixa de ponta a ponta, com a ilustração
          encostada na lateral -->
-    <div class="grid bg-white lg:min-h-[34rem] lg:grid-cols-2">
+    <div id="better-wifi" class="scroll-mt-16 grid bg-surface lg:min-h-[34rem] lg:grid-cols-2">
       <div class="coverage-text flex flex-col items-start justify-center gap-8 px-5 py-16 sm:px-10">
         <h3
           v-reveal
@@ -191,7 +191,7 @@ const meshLinks = [
     </div>
 
     <!-- RB / MikroTik: faixa com os lados invertidos em relação à de cima -->
-    <div class="grid bg-[#f4f4f5] lg:min-h-[34rem] lg:grid-cols-2">
+    <div id="mikrotik" class="scroll-mt-16 grid bg-page lg:min-h-[34rem] lg:grid-cols-2">
       <div class="rb-text flex flex-col items-start justify-center gap-6 px-5 py-16 sm:px-10">
         <span
           v-reveal
@@ -246,7 +246,7 @@ const meshLinks = [
       >
         <RedBackdrop :seed="7" dark />
         <div v-reveal class="flex w-full max-w-sm flex-col items-center">
-          <div class="w-full rounded-3xl bg-white p-6 shadow-2xl shadow-black/50">
+          <div class="w-full rounded-3xl bg-surface p-6 shadow-2xl shadow-black/50">
             <span class="text-lg font-bold text-neutral-900">Divisão da internet</span>
             <ul class="flex flex-col gap-5 pt-5">
               <li v-for="item in rbTraffic" :key="item.label" class="flex flex-col gap-2">
@@ -267,7 +267,7 @@ const meshLinks = [
           <span class="h-8 border-l-2 border-dashed border-white/70"></span>
           <!-- O equipamento, com as portas de rede e as luzes piscando -->
           <div
-            class="flex w-full items-center gap-4 rounded-2xl border border-white/15 bg-neutral-800 px-5 py-4 shadow-2xl shadow-black/60"
+            class="flex w-full items-center gap-4 rounded-2xl border border-white/15 bg-[#262626] px-5 py-4 shadow-2xl shadow-black/60"
           >
             <span class="text-xl font-bold text-white">RB</span>
             <span class="ml-auto flex gap-2">
@@ -276,7 +276,7 @@ const meshLinks = [
                   class="rb-light size-1.5 rounded-full bg-red-500"
                   :style="{ animationDelay: `${port * -0.37}s` }"
                 ></span>
-                <span class="h-6 w-7 rounded-sm border-2 border-neutral-500 bg-black"></span>
+                <span class="h-6 w-7 rounded-sm border-2 border-[#737373] bg-black"></span>
               </span>
             </span>
           </div>
@@ -285,7 +285,10 @@ const meshLinks = [
     </div>
 
     <!-- Eventos: faixa vermelha de ponta a ponta -->
-    <div class="relative isolate overflow-hidden px-5 py-16 text-white sm:px-10 sm:py-24">
+    <div
+      id="events"
+      class="scroll-mt-16 relative isolate overflow-hidden px-5 py-16 text-white sm:px-10 sm:py-24"
+    >
       <RedBackdrop :seed="8" />
       <Icon
         icon="lucide:party-popper"
@@ -321,7 +324,7 @@ const meshLinks = [
     </div>
 
     <!-- Fibra, com o rádio como opção a mais -->
-    <div class="grid bg-white lg:min-h-[34rem] lg:grid-cols-2">
+    <div id="our-fiber" class="scroll-mt-16 grid bg-surface lg:min-h-[34rem] lg:grid-cols-2">
       <div class="coverage-text flex flex-col items-start justify-center gap-6 px-5 py-16 sm:px-10">
         <span
           v-reveal
@@ -342,7 +345,7 @@ const meshLinks = [
         </p>
         <div
           v-reveal="270"
-          class="flex max-w-lg gap-4 rounded-2xl border border-neutral-200 bg-[#f4f4f5] p-5"
+          class="flex max-w-lg gap-4 rounded-2xl border border-neutral-200 bg-page p-5"
         >
           <span class="icon-chip size-12 rounded-2xl">
             <Icon icon="lucide:radio-tower" class="size-6" />

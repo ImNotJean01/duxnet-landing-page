@@ -1,12 +1,13 @@
 <script lang="ts" setup>
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { isDark, themeColor } from '@/utils/theme'
 import { waveAt, waveOutline, type WaveSpec, type WaveTone } from '@/utils/waves'
 
 // Versão animada do WaveBackground: as fitas cinza ondulam devagar.
 // Fica atrás do conteúdo: o elemento pai precisa de `relative isolate overflow-hidden`.
 const props = defineProps<{ waves: WaveSpec[] }>()
 
-// O mesmo viewBox e os mesmos degradês do WaveBackground
+// O mesmo viewBox e os mesmos degradês do WaveBackground (cores do index.css)
 const VIEW_WIDTH = 1440
 const VIEW_HEIGHT = 900
 const TONES: Record<
@@ -16,31 +17,38 @@ const TONES: Record<
   a: {
     line: [0, 0, 1, 1],
     stops: [
-      [0, '#f9f9fa'],
-      [0.55, '#ececee'],
-      [1, '#e6e6e9'],
+      [0, '--wave-light'],
+      [0.55, '--wave-mid'],
+      [1, '--wave-low'],
     ],
   },
   b: {
     line: [1, 0, 0, 1],
     stops: [
-      [0, '#e8e8eb'],
-      [0.5, '#f9f9fa'],
-      [1, '#ededef'],
+      [0, '--wave-low'],
+      [0.5, '--wave-light'],
+      [1, '--wave-mid'],
     ],
   },
   c: {
     line: [0, 1, 1, 0],
     stops: [
-      [0, '#f9f9fa'],
-      [0.6, '#ededef'],
-      [1, '#e6e6e9'],
+      [0, '--wave-light'],
+      [0.6, '--wave-mid'],
+      [1, '--wave-low'],
     ],
   },
 }
 
 // As fitas são desenhadas em baixa resolução e esticadas pelo CSS: sai barato e já fica suave
 const WAVE_RESOLUTION = 0.4
+
+// As cores do tema atual, lidas só quando ele muda (e não a cada quadro)
+const colors: Record<string, string> = {}
+
+function readColors() {
+  for (const name of ['--wave-light', '--wave-mid', '--wave-low']) colors[name] = themeColor(name)
+}
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 let width = 0
@@ -90,7 +98,9 @@ function draw() {
     // O degradê vai de uma ponta à outra da fita
     const { line, stops } = TONES[wave.tone]
     const gradient = ctx.createLinearGradient(...line)
-    for (const [position, color] of stops) gradient.addColorStop(position, color)
+    for (const [position, color] of stops) {
+      gradient.addColorStop(position, colors[color]!)
+    }
     ctx.transform(maxX - minX, 0, 0, maxY - minY, minX, minY)
     ctx.fillStyle = gradient
     ctx.fill()
@@ -113,7 +123,13 @@ function updateAnimation() {
   frame = requestAnimationFrame(tick)
 }
 
+watch(isDark, () => {
+  readColors()
+  draw()
+})
+
 onMounted(() => {
+  readColors()
   reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   reduceMotion.addEventListener('change', updateAnimation)
 

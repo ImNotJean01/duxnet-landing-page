@@ -28,19 +28,19 @@ const paths = computed(() => props.waves.map((wave) => ({ d: wavePath(wave), ton
     <defs>
       <!-- Cada fita vai do claro ao cinza, simulando luz e sombra na seda -->
       <linearGradient :id="`${id}-a`" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#f9f9fa" />
-        <stop offset="55%" stop-color="#ececee" />
-        <stop offset="100%" stop-color="#e6e6e9" />
+        <stop offset="0%" style="stop-color: var(--wave-light)" />
+        <stop offset="55%" style="stop-color: var(--wave-mid)" />
+        <stop offset="100%" style="stop-color: var(--wave-low)" />
       </linearGradient>
       <linearGradient :id="`${id}-b`" x1="1" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#e8e8eb" />
-        <stop offset="50%" stop-color="#f9f9fa" />
-        <stop offset="100%" stop-color="#ededef" />
+        <stop offset="0%" style="stop-color: var(--wave-low)" />
+        <stop offset="50%" style="stop-color: var(--wave-light)" />
+        <stop offset="100%" style="stop-color: var(--wave-mid)" />
       </linearGradient>
       <linearGradient :id="`${id}-c`" x1="0" y1="1" x2="1" y2="0">
-        <stop offset="0%" stop-color="#f9f9fa" />
-        <stop offset="60%" stop-color="#ededef" />
-        <stop offset="100%" stop-color="#e6e6e9" />
+        <stop offset="0%" style="stop-color: var(--wave-light)" />
+        <stop offset="60%" style="stop-color: var(--wave-mid)" />
+        <stop offset="100%" style="stop-color: var(--wave-low)" />
       </linearGradient>
       <filter :id="`${id}-soft`" x="-10%" y="-10%" width="120%" height="120%">
         <feGaussianBlur stdDeviation="2.5" />
@@ -48,7 +48,12 @@ const paths = computed(() => props.waves.map((wave) => ({ d: wavePath(wave), ton
     </defs>
 
     <g :filter="`url(#${id}-soft)`">
-      <path v-for="(path, index) in paths" :key="index" :fill="`url(#${id}-${path.tone})`" :d="path.d" />
+      <path
+        v-for="(path, index) in paths"
+        :key="index"
+        :fill="`url(#${id}-${path.tone})`"
+        :d="path.d"
+      />
     </g>
   </svg>
 </template>

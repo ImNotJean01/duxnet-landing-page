@@ -131,7 +131,7 @@ const chipPlans: Plan[] = [
 <template>
   <section
     id="what-we-offer"
-    class="scroll-mt-16 overflow-x-clip bg-[#f4f4f5] px-5 py-16 sm:px-10 sm:py-24"
+    class="scroll-mt-16 overflow-x-clip bg-page px-5 py-16 sm:px-10 sm:py-24"
   >
     <div class="mx-auto flex max-w-6xl flex-col gap-12">
       <!-- Título -->

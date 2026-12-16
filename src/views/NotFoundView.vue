@@ -17,7 +17,7 @@ const pageWaves = spreadWaves(7, 900, 9)
 
 <template>
   <main
-    class="relative isolate overflow-hidden flex min-h-[80vh] items-center bg-[#f4f4f5] px-5 pt-28 pb-16 sm:px-10 sm:pt-36 sm:pb-24"
+    class="relative isolate overflow-hidden flex min-h-[80vh] items-center bg-page px-5 pt-28 pb-16 sm:px-10 sm:pt-36 sm:pb-24"
   >
     <WaveBackground :waves="pageWaves" :height="900" />
 

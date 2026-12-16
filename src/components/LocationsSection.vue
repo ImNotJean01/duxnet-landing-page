@@ -42,7 +42,7 @@ function mapsLink(store: Store) {
 <template>
   <section
     id="where-we-are"
-    class="scroll-mt-16 border-t border-neutral-200 bg-[#ededee] px-5 py-14 sm:px-10 sm:py-16"
+    class="scroll-mt-16 border-t border-neutral-200 bg-page-alt px-5 py-14 sm:px-10 sm:py-16"
   >
     <div class="mx-auto flex max-w-6xl flex-col gap-8">
       <div v-reveal class="flex flex-col items-center gap-2 text-center">
@@ -60,7 +60,7 @@ function mapsLink(store: Store) {
           v-for="(store, index) in stores"
           :key="store.city"
           v-reveal="index * 90"
-          class="flex flex-col gap-2 rounded-2xl border border-neutral-200 bg-white p-4 sm:gap-3 sm:p-5"
+          class="flex flex-col gap-2 rounded-2xl border border-neutral-200 bg-surface p-4 sm:gap-3 sm:p-5"
         >
           <span class="flex items-start gap-2 text-sm font-semibold text-neutral-900 sm:text-base">
             <Icon icon="lucide:map-pin" class="mt-0.5 size-4 shrink-0 text-red-600" />
@@ -74,7 +74,7 @@ function mapsLink(store: Store) {
             :href="mapsLink(store)"
             target="_blank"
             rel="noopener noreferrer"
-            class="mt-auto inline-flex w-fit items-center gap-1 text-sm font-medium text-red-600 transition-colors hover:text-red-700"
+            class="mt-auto inline-flex w-fit items-center gap-1 text-sm font-medium text-red-600 transition-colors hover:text-red-700 dark:hover:text-red-500"
           >
             Ver no mapa
             <Icon icon="lucide:arrow-up-right" class="size-4" />
