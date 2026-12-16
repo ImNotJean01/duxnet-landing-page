@@ -21,7 +21,7 @@ export interface WaveSpec {
   tone: WaveTone
 }
 
-type Point = [number, number]
+export type Point = [number, number]
 
 // Pontos do caminho (da direita para a esquerda) e quanto do desnível já foi percorrido em cada um
 const XS = [1540, 1180, 900, 620, 330, -80]
@@ -44,8 +44,8 @@ function smoothCurve(points: Point[], samples = 80): Point[] {
   return out
 }
 
-/** Caminho SVG (atributo `d`) de uma fita */
-export function wavePath(spec: WaveSpec): string {
+/** Contorno de uma fita */
+export function waveOutline(spec: WaveSpec): Point[] {
   const points = XS.map(
     (x, i): Point => [x, spec.yRight + (spec.yLeft - spec.yRight) * PROFILE[i]! + spec.wobble[i]!],
   )
@@ -66,12 +66,27 @@ export function wavePath(spec: WaveSpec): string {
     right.push([x - (nx * w) / 2, y - (ny * w) / 2])
   })
 
-  const outline = [...left, ...right.reverse()]
-  return 'M' + outline.map(([x, y]) => `${Math.round(x)} ${Math.round(y)}`).join(' L') + ' Z'
+  return [...left, ...right.reverse()]
+}
+
+/** Caminho SVG (atributo `d`) de uma fita */
+export function wavePath(spec: WaveSpec): string {
+  return 'M' + waveOutline(spec).map(([x, y]) => `${Math.round(x)} ${Math.round(y)}`).join(' L') + ' Z'
+}
+
+/** A fita no instante `time` (segundos): ondula devagar e as torções correm para a direita */
+export function waveAt(spec: WaveSpec, time: number): WaveSpec {
+  return {
+    ...spec,
+    wobble: spec.wobble.map(
+      (offset, i) => offset + 24 * Math.sin(time * 0.55 + i * 1.3 + spec.phase * 2),
+    ) as WaveSpec['wobble'],
+    phase: spec.phase + time * 0.22,
+  }
 }
 
 /** Gerador de números "aleatórios" sempre iguais para a mesma semente (o fundo não muda a cada visita) */
-function seededRandom(seed: number) {
+export function seededRandom(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)

@@ -40,18 +40,24 @@ Exemplo de crédito para o design:
 src/
 ├── views/HomeView.vue          # Página: header, seções e footer
 ├── components/
-│   ├── HeroSection.vue         # Hero com os cards empilhados
+│   ├── HeroSection.vue         # Hero com o mapa do Brasil
+│   ├── HeroSectionBackup.vue   # Backup da hero com os cards e o fundo parado (fora de uso)
 │   ├── WhatWeOfferSection.vue  # Planos (urbano, rural, empresas, Duxmóvel)
+│   ├── BusinessSolutions.vue   # Aba Empresas: ponto eletrônico, telefonia e planos, em faixas
+│   ├── AppBanner.vue           # Seção do aplicativo Duxnet
 │   ├── OurInternetSection.vue  # Rede mesh, ponto secundário, RB/MikroTik, AP, eventos
 │   ├── AboutSection.vue        # Missão, visão, valores e atendimento
 │   ├── SiteFooter.vue          # Footer com direitos e créditos
 │   ├── PlanCard.vue            # Card de plano
 │   ├── StreamingBanner.vue     # ITTV e Watch + HBO Max
 │   ├── WaveBackground.vue      # Fundo com as fitas cinza
+│   ├── AnimatedWaveBackground.vue # Fundo da hero: as fitas cinza ondulando
+│   ├── BrazilNetworkMap.vue    # Mapa do Brasil em quadradinhos que se comunicam
 │   ├── Tabs.vue                # Abas (Reka UI)
 │   └── Button.vue              # Botão / link com aparência de botão
 └── utils/
     ├── whatsapp.ts             # Número e links do WhatsApp
+    ├── reveal.ts               # Diretiva v-reveal: elementos aparecem ao rolar a página
     └── waves.ts                # Geração das fitas do fundo
 ```
 

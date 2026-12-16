@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
 import { whatsappLink } from '@/utils/whatsapp'
+import { vReveal } from '@/utils/reveal'
 
 interface Store {
   city: string
@@ -44,7 +45,7 @@ function mapsLink(store: Store) {
     class="scroll-mt-16 border-t border-neutral-200 bg-[#ededee] px-5 py-14 sm:px-10 sm:py-16"
   >
     <div class="mx-auto flex max-w-6xl flex-col gap-8">
-      <div class="flex flex-col items-center gap-2 text-center">
+      <div v-reveal class="flex flex-col items-center gap-2 text-center">
         <span class="text-sm font-semibold tracking-wider text-red-600 uppercase"
           >Onde atuamos</span
         >
@@ -56,8 +57,9 @@ function mapsLink(store: Store) {
       <!-- Lojas físicas -->
       <ul class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <li
-          v-for="store in stores"
+          v-for="(store, index) in stores"
           :key="store.city"
+          v-reveal="index * 90"
           class="flex flex-col gap-2 rounded-2xl border border-neutral-200 bg-[#f4f4f5] p-4 sm:gap-3 sm:p-5"
         >
           <span class="flex items-start gap-2 text-sm font-semibold text-neutral-900 sm:text-base">
@@ -82,7 +84,7 @@ function mapsLink(store: Store) {
 
       <!-- Atendimento sem loja física e região ao redor -->
       <div class="grid gap-4 md:grid-cols-2">
-        <div class="flex items-start gap-4 rounded-2xl border border-dashed border-neutral-300 p-5">
+        <div v-reveal class="flex items-start gap-4 rounded-2xl border border-dashed border-neutral-300 p-5">
           <span
             class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600"
           >
@@ -106,7 +108,7 @@ function mapsLink(store: Store) {
             </p>
           </div>
         </div>
-        <div class="flex items-start gap-4 rounded-2xl border border-dashed border-neutral-300 p-5">
+        <div v-reveal="90" class="flex items-start gap-4 rounded-2xl border border-dashed border-neutral-300 p-5">
           <span
             class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600"
           >

@@ -2,6 +2,7 @@
 import { Icon } from '@iconify/vue'
 import Button from '@/components/Button.vue'
 import { whatsappLink } from '@/utils/whatsapp'
+import { vReveal } from '@/utils/reveal'
 
 const solutions = [
   {
@@ -44,13 +45,13 @@ const meshLinks = [
     <div class="mx-auto flex max-w-6xl flex-col gap-12">
       <!-- Título -->
       <div class="mx-auto flex max-w-2xl flex-col items-center gap-4 text-center">
-        <span class="text-sm font-semibold tracking-wider text-red-600 uppercase">
+        <span v-reveal class="text-sm font-semibold tracking-wider text-red-600 uppercase">
           Nossa internet
         </span>
-        <h2 class="text-3xl font-bold tracking-tight text-neutral-900 sm:text-5xl">
+        <h2 v-reveal="90" class="text-3xl font-bold tracking-tight text-neutral-900 sm:text-5xl">
           Muito além da conexão
         </h2>
-        <p class="text-lg text-neutral-600">
+        <p v-reveal="180" class="text-lg text-neutral-600">
           Soluções de rede para a sua casa, a sua empresa e o seu evento: Wi-Fi forte em todo
           lugar, com equipamentos de qualidade e quem entende do assunto.
         </p>
@@ -59,6 +60,7 @@ const meshLinks = [
       <div class="grid gap-6 lg:grid-cols-3">
         <!-- Destaque: rede mesh -->
         <div
+          v-reveal
           class="flex flex-col gap-6 overflow-hidden rounded-3xl border border-neutral-200 bg-white p-8 shadow-sm md:flex-row md:items-center lg:col-span-2"
         >
           <div class="flex flex-col gap-4 md:w-1/2">
@@ -114,6 +116,7 @@ const meshLinks = [
 
         <!-- Eventos -->
         <div
+          v-reveal="90"
           class="relative flex flex-col gap-4 overflow-hidden rounded-3xl border border-red-500 bg-red-600 p-8 text-white shadow-xl shadow-red-900/15"
         >
           <span class="flex size-12 items-center justify-center rounded-2xl bg-white/15">
@@ -141,8 +144,9 @@ const meshLinks = [
 
         <!-- Demais soluções -->
         <div
-          v-for="solution in solutions"
+          v-for="(solution, index) in solutions"
           :key="solution.title"
+          v-reveal="(index % 3) * 90"
           class="flex flex-col gap-3 rounded-3xl border border-neutral-200 bg-white p-8 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg motion-reduce:hover:translate-y-0"
         >
           <span class="flex size-12 items-center justify-center rounded-2xl bg-red-50 text-red-600">

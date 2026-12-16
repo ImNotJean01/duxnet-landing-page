@@ -1,0 +1,7 @@
+import { ref } from 'vue'
+
+export type PlansTab = 'urbana' | 'rural' | 'empresas' | 'chip'
+
+// Aba aberta na seção "O que oferecemos". Fica aqui para os links do header poderem abrir a
+// seção já na aba certa, inclusive a partir de outras páginas.
+export const plansTab = ref<PlansTab>('urbana')

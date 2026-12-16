@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
 import Button from '@/components/Button.vue'
+import { vReveal } from '@/utils/reveal'
+import { spreadWaves, wavePath } from '@/utils/waves'
 
 const features = [
   { icon: 'lucide:receipt-text', text: 'Pague suas faturas' },
@@ -25,52 +27,71 @@ const stores = [
     href: 'https://apps.apple.com/br/app/duxnet/id1567397705',
   },
 ]
+
+// Fitas do fundo do painel (o desenho é sempre o mesmo)
+const ribbons = spreadWaves(6, 900, 11).map(wavePath)
 </script>
 
 <template>
-  <!-- Banner do aplicativo Duxnet: fica fora das abas, então aparece em todas elas -->
-  <div
-    class="grid items-center gap-8 rounded-[2rem] border border-neutral-200 bg-white p-6 shadow-sm sm:p-10 md:grid-cols-[2fr_3fr] lg:gap-14"
+  <!-- Aplicativo Duxnet: seção própria, com o painel vermelho encostado na lateral da tela -->
+  <section
+    id="our-app"
+    class="grid scroll-mt-16 border-t border-neutral-200 bg-white md:grid-cols-[2fr_3fr] lg:min-h-[calc(100dvh-4rem)]"
   >
     <!-- Painel vermelho com o celular; em telas pequenas vem depois do texto -->
     <div
-      class="relative isolate order-last flex justify-center overflow-hidden rounded-3xl bg-linear-to-br from-red-500 to-red-700 px-6 py-10 md:order-none"
+      class="relative isolate order-last flex items-center justify-center overflow-hidden app-panel px-6 py-16 md:order-none"
     >
-      <!-- Círculos de fundo: claros no centro e somem aos poucos até a borda -->
-      <div
+      <!-- Fitas como as da hero, em vermelho -->
+      <svg
         aria-hidden="true"
-        class="absolute top-1/2 left-1/2 -z-10 size-[26rem] -translate-1/2 rounded-full bg-radial from-white/25 to-transparent to-70%"
-      ></div>
-      <div
-        aria-hidden="true"
-        class="absolute top-1/2 left-1/2 -z-10 size-[40rem] -translate-1/2 rounded-full bg-radial from-white/30 to-transparent to-70%"
-      ></div>
+        class="absolute inset-0 -z-10 size-full"
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <defs>
+          <linearGradient id="app-ribbon" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ef4444" stop-opacity="0.05" />
+            <stop offset="50%" stop-color="#ef4444" stop-opacity="0.55" />
+            <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0.15" />
+          </linearGradient>
+        </defs>
+        <path v-for="ribbon in ribbons" :key="ribbon" :d="ribbon" fill="url(#app-ribbon)" />
+      </svg>
+      <!-- Quadradinhos como os do mapa da hero, sumindo em direção ao centro -->
+      <div aria-hidden="true" class="app-squares absolute inset-0 -z-10"></div>
       <img
         src="/duxnet-app.png"
         alt="Tela inicial do aplicativo Duxnet, com faturas, atendimentos e contratos"
         width="225"
         height="450"
         loading="lazy"
-        class="app-float h-auto w-48 lg:w-52"
+        class="app-float h-auto w-52 lg:w-64"
       />
     </div>
 
-    <div class="flex flex-col items-start gap-6">
+    <div
+      class="flex flex-col items-start justify-center gap-6 px-5 py-16 sm:px-10 lg:px-20 lg:py-20 2xl:px-28"
+    >
       <span
+        v-reveal
         class="inline-flex items-center gap-2 text-sm font-semibold tracking-wider text-red-600 uppercase"
       >
         <Icon icon="lucide:smartphone" class="size-4" />
         Aplicativo Duxnet
       </span>
-      <h3 class="text-3xl leading-tight font-bold tracking-tight text-neutral-900 sm:text-4xl">
+      <h2
+        v-reveal="90"
+        class="text-3xl font-bold tracking-tight text-balance text-neutral-900 sm:text-5xl"
+      >
         Praticidade na palma da sua mão
-      </h3>
-      <p class="max-w-xl text-neutral-600">
+      </h2>
+      <p v-reveal="180" class="max-w-xl text-neutral-600 sm:text-lg">
         Com o aplicativo Duxnet você pode pagar suas faturas da internet e Duxmóvel, assinar seu
         contrato digital, abrir atendimento, monitorar seu consumo, e muito mais.
       </p>
 
-      <ul class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+      <ul v-reveal="270" class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
         <li
           v-for="feature in features"
           :key="feature.text"
@@ -81,7 +102,7 @@ const stores = [
         </li>
       </ul>
 
-      <div class="flex flex-wrap gap-3">
+      <div v-reveal="360" class="flex flex-wrap gap-3">
         <Button
           v-for="store in stores"
           :key="store.name"
@@ -97,10 +118,26 @@ const stores = [
         </Button>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <style scoped>
+/* Preto com brilho vermelho: o mais forte fica atrás do celular, para ele se destacar do fundo */
+.app-panel {
+  background:
+    radial-gradient(22rem 26rem at 50% 50%, rgb(239 40 40 / 0.75), transparent 75%),
+    radial-gradient(30rem 24rem at 0% 0%, rgb(185 28 28 / 0.5), transparent 70%),
+    radial-gradient(30rem 24rem at 100% 100%, rgb(185 28 28 / 0.55), transparent 70%), #09090b;
+}
+
+/* Cada ladrilho de 15px tem um quadradinho de 9px */
+.app-squares {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Crect width='9' height='9' fill='white' fill-opacity='.14'/%3E%3C/svg%3E");
+  mask-image:
+    radial-gradient(24rem 20rem at 100% 0%, black, transparent 80%),
+    radial-gradient(24rem 20rem at 0% 100%, black, transparent 80%);
+}
+
 /* O celular flutua suavemente para cima e para baixo */
 .app-float {
   animation: app-float 1.6s ease-in-out infinite alternate;
