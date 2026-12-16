@@ -4,7 +4,7 @@ import Button from '@/components/Button.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import HeaderDropdown, { type HeaderDropdownOption } from '@/components/HeaderDropdown.vue'
 import { plansTab } from '@/utils/plansTab'
-import { isDark } from '@/utils/theme'
+import SiteLogo from '@/components/SiteLogo.vue'
 import { whatsappLink } from '@/utils/whatsapp'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 
@@ -116,11 +116,7 @@ onUnmounted(() => {
       class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10 lg:py-4 xl:px-8 min-[90rem]:px-10"
     >
       <RouterLink to="/#hero-section" class="shrink-0" @click="menuOpen = false">
-        <img
-          :src="isDark ? '/duxnet-dark.png' : '/duxnet.png'"
-          alt="Duxnet - Internet Ultra Rápida"
-          class="h-9 w-auto lg:h-10"
-        />
+        <SiteLogo class="h-9 lg:h-10" />
       </RouterLink>
 
       <!-- Desktop: links e botões na mesma linha -->

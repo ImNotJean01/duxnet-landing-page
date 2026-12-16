@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
-import { isDark } from '@/utils/theme'
+import SiteLogo from '@/components/SiteLogo.vue'
 import { whatsappLink } from '@/utils/whatsapp'
 
 defineProps<{
@@ -14,6 +14,7 @@ const links = [
   { label: 'Nossa internet', to: { path: '/', hash: '#our-internet' } },
   { label: 'Onde atuamos', to: { path: '/', hash: '#where-we-are' } },
   { label: 'Sobre nós', to: { path: '/', hash: '#about-us' } },
+  { label: 'Perguntas frequentes', to: '/common-questions' },
 ]
 
 const socials = [
@@ -32,11 +33,7 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
         <!-- Marca -->
         <div class="flex flex-col gap-3">
           <RouterLink to="/#hero-section" class="w-fit">
-            <img
-              :src="isDark ? '/duxnet-dark.png' : '/duxnet.png'"
-              alt="Duxnet - Internet Ultra Rápida"
-              class="h-10 w-auto"
-            />
+            <SiteLogo class="h-10" />
           </RouterLink>
           <p class="max-w-xs text-sm">
             Sempre gerando soluções: internet fibra na cidade e no campo, telefonia, ponto
