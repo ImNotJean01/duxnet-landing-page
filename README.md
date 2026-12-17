@@ -51,6 +51,7 @@ src/
 │   ├── AboutSection.vue        # Missão, visão, valores e atendimento
 │   ├── SiteFooter.vue          # Footer com direitos e créditos
 │   ├── PlanCard.vue            # Card de plano
+│   ├── PlanBackdrop.vue        # Fundo dos cards de plano não recomendados
 │   ├── StreamingBanner.vue     # ITTV e Watch + HBO Max
 │   ├── SkeeloBanner.vue        # Skeelo, o aplicativo de livros
 │   ├── DuxnetAtom.vue          # Logo da Duxnet como núcleo de um átomo
