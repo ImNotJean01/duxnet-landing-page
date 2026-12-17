@@ -25,6 +25,13 @@ const router = createRouter({
       meta: { title: 'Perguntas frequentes - Duxnet' },
     },
     {
+      // Página com todas as soluções para empresas. Sem o header: tem a barra lateral de seções
+      name: 'business',
+      path: '/empresas',
+      component: () => import('@/views/BusinessView.vue'),
+      meta: { title: 'Para sua empresa - Duxnet', hideHeader: true },
+    },
+    {
       // Qualquer endereço que não existe
       name: 'not-found',
       path: '/:pathMatch(.*)*',

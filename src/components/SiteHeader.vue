@@ -27,24 +27,28 @@ const navGroups: { label: string; options: HeaderDropdownOption[] }[] = [
   },
   {
     label: 'Para sua empresa',
+    // Tudo na página /empresas
     options: [
+      { label: 'Todas as soluções', icon: 'lucide:briefcase', to: { path: '/empresas' } },
       {
         label: 'Ponto eletrônico',
         icon: 'lucide:fingerprint',
-        to: { path: '/', hash: '#time-clock' },
-        tab: 'empresas',
+        to: { path: '/empresas', hash: '#time-clock' },
       },
       {
         label: 'Telefonia',
         icon: 'lucide:phone-call',
-        to: { path: '/', hash: '#telephony' },
-        tab: 'empresas',
+        to: { path: '/empresas', hash: '#telephony' },
       },
       {
         label: 'Planos fibra',
         icon: 'lucide:wifi',
-        to: { path: '/', hash: '#business-plans' },
-        tab: 'empresas',
+        to: { path: '/empresas', hash: '#business-plans' },
+      },
+      {
+        label: 'Montar proposta',
+        icon: 'lucide:list-checks',
+        to: { path: '/empresas', hash: '#business-builder' },
       },
     ],
   },

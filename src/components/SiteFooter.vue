@@ -11,6 +11,7 @@ const year = new Date().getFullYear()
 
 const links = [
   { label: 'Planos', to: { path: '/', hash: '#what-we-offer' } },
+  { label: 'Para sua empresa', to: '/empresas' },
   { label: 'Nossa internet', to: { path: '/', hash: '#our-internet' } },
   { label: 'Onde atuamos', to: { path: '/', hash: '#where-we-are' } },
   { label: 'Sobre nós', to: { path: '/', hash: '#about-us' } },
