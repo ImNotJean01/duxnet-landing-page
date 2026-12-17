@@ -52,6 +52,7 @@ src/
 │   ├── SiteFooter.vue          # Footer com direitos e créditos
 │   ├── PlanCard.vue            # Card de plano
 │   ├── StreamingBanner.vue     # ITTV e Watch + HBO Max
+│   ├── SkeeloBanner.vue        # Skeelo, o aplicativo de livros
 │   ├── DuxnetAtom.vue          # Logo da Duxnet como núcleo de um átomo
 │   ├── SiteLogo.vue            # Logo do header e do rodapé (vira texto se a imagem falhar)
 │   ├── ThemeToggle.vue         # Botão de modo claro/escuro

@@ -29,6 +29,12 @@ const navGroups: { label: string; options: HeaderDropdownOption[] }[] = [
     label: 'Para sua empresa',
     options: [
       {
+        label: 'Planos fibra',
+        icon: 'lucide:wifi',
+        to: { path: '/', hash: '#business-plans' },
+        tab: 'empresas',
+      },
+      {
         label: 'Ponto eletrônico',
         icon: 'lucide:fingerprint',
         to: { path: '/', hash: '#time-clock' },
@@ -38,12 +44,6 @@ const navGroups: { label: string; options: HeaderDropdownOption[] }[] = [
         label: 'Telefonia',
         icon: 'lucide:phone-call',
         to: { path: '/', hash: '#telephony' },
-        tab: 'empresas',
-      },
-      {
-        label: 'Planos fibra',
-        icon: 'lucide:wifi',
-        to: { path: '/', hash: '#business-plans' },
         tab: 'empresas',
       },
     ],
@@ -86,8 +86,9 @@ watch(menuOpen, (open) => {
   if (!open) openGroup.value = null
 })
 
-// Fecha o menu do celular se a tela crescer até o tamanho do desktop
-const desktop = window.matchMedia('(min-width: 1280px)')
+// Fecha o menu do celular se a tela crescer até o tamanho do desktop (`--breakpoint-desktop`, no
+// index.css)
+const desktop = window.matchMedia('(width >= 68rem)')
 function onBreakpoint(event: MediaQueryListEvent) {
   if (event.matches) menuOpen.value = false
 }
@@ -113,15 +114,15 @@ onUnmounted(() => {
     "
   >
     <div
-      class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10 lg:py-4 xl:px-8 min-[90rem]:px-10"
+      class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10 lg:py-4 desktop:gap-3 desktop:px-4 xl:gap-4 xl:px-8 min-[90rem]:px-10"
     >
       <RouterLink to="/#hero-section" class="shrink-0" @click="menuOpen = false">
-        <SiteLogo class="h-9 lg:h-10" />
+        <SiteLogo class="h-9 lg:h-10 desktop:h-8 xl:h-10" />
       </RouterLink>
 
       <!-- Desktop: links e botões na mesma linha -->
       <nav
-        class="hidden gap-4 text-sm whitespace-nowrap xl:flex min-[90rem]:gap-5 2xl:gap-6 2xl:text-base"
+        class="hidden gap-2.5 text-[0.8125rem] whitespace-nowrap desktop:flex xl:gap-4 xl:text-sm min-[90rem]:gap-5 2xl:gap-6 2xl:text-base"
       >
         <HeaderDropdown
           v-for="group in navGroups"
@@ -141,23 +142,23 @@ onUnmounted(() => {
       </nav>
 
       <div
-        class="hidden items-center gap-2 text-sm whitespace-nowrap xl:flex min-[90rem]:gap-3 2xl:gap-4 2xl:text-base"
+        class="hidden items-center gap-2 text-[0.8125rem] whitespace-nowrap desktop:flex xl:text-sm min-[90rem]:gap-3 2xl:gap-4 2xl:text-base"
       >
         <ThemeToggle />
-        <Button :href="clientAreaUrl" external variant="light"
-          ><Icon icon="lucide:user" class="size-4" />Área do cliente</Button
+        <Button :href="clientAreaUrl" external variant="light" class="max-xl:px-3"
+          ><Icon icon="lucide:user" class="hidden size-4 xl:block" />Área do cliente</Button
         >
         <Button
           :href="whatsappLink('Olá! Vim pelo site da Duxnet e gostaria de falar com vocês.')"
           external
           variant="red"
-          class="font-medium"
-          ><Icon icon="lucide:message-circle" class="size-4" />Fale conosco</Button
+          class="font-medium max-xl:px-3"
+          ><Icon icon="lucide:message-circle" class="hidden size-4 xl:block" />Fale conosco</Button
         >
       </div>
 
       <!-- Celular/tablet: tema e botão que abre o menu -->
-      <div class="flex gap-2 xl:hidden">
+      <div class="flex gap-2 desktop:hidden">
         <ThemeToggle />
         <button
           type="button"
@@ -176,7 +177,7 @@ onUnmounted(() => {
     <div
       v-show="menuOpen"
       id="mobile-menu"
-      class="flex h-[calc(100dvh-4rem)] flex-col gap-2 overflow-y-auto border-t bg-page border-neutral-200/70 px-4 pt-6 pb-8 sm:px-6 xl:hidden"
+      class="flex h-[calc(100dvh-4rem)] flex-col gap-2 overflow-y-auto border-t bg-page border-neutral-200/70 px-4 pt-6 pb-8 sm:px-6 desktop:hidden"
     >
       <template v-for="(group, index) in navGroups" :key="group.label">
         <button

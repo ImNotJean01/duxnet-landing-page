@@ -6,8 +6,8 @@ import RedBackdrop from '@/components/RedBackdrop.vue'
 import { vReveal } from '@/utils/reveal'
 import { whatsappLink } from '@/utils/whatsapp'
 
-// Conteúdo da aba Empresas: ponto eletrônico, telefonia e planos, cada um na sua própria faixa,
-// de ponta a ponta da tela e com a altura dela.
+// Conteúdo da aba Empresas: os planos primeiro, como nas outras abas, e depois o ponto eletrônico e
+// a telefonia, cada um na sua própria faixa, de ponta a ponta da tela e com a altura dela.
 
 const pontoFeatures = [
   'Marcações enviadas direto para o Secullum RH',
@@ -77,6 +77,45 @@ const businessPlans: Plan[] = [
 <template>
   <!-- A margem negativa cancela o respiro do fim da seção: a última faixa encosta na próxima seção -->
   <div class="-mb-16 sm:-mb-24">
+    <!-- Planos empresariais, logo no começo como nas outras abas, e atendimento -->
+    <div id="business-plans" class="grid scroll-mt-24 gap-6 md:grid-cols-3">
+      <PlanCard
+        v-for="(plan, index) in businessPlans"
+        :key="plan.name"
+        v-reveal="index * 90"
+        :plan="plan"
+      />
+    </div>
+
+    <div
+      v-reveal
+      class="my-16 flex flex-col gap-5 rounded-3xl border border-neutral-200 bg-surface p-6 shadow-sm sm:p-8 md:flex-row md:items-center"
+    >
+      <span class="icon-chip size-12 rounded-2xl">
+        <Icon icon="lucide:headset" class="size-6" />
+      </span>
+      <div class="flex flex-col gap-1">
+        <h3 class="text-xl font-bold text-neutral-900">Atendimento especializado para empresas</h3>
+        <p class="text-neutral-600">
+          Empresa não pode ficar parada: por isso, clientes empresariais têm preferência no nosso
+          atendimento.
+        </p>
+      </div>
+      <Button
+        :href="
+          whatsappLink(
+            'Olá! Gostaria de falar com um atendente sobre soluções para a minha empresa.',
+          )
+        "
+        external
+        variant="light"
+        class="w-fit shrink-0 px-6 py-3 font-medium md:ml-auto"
+      >
+        <Icon icon="lucide:message-circle" class="size-4" />
+        Falar com um atendente
+      </Button>
+    </div>
+
     <!-- Ponto eletrônico integrado com o Secullum RH -->
     <div id="time-clock" class="band isolate scroll-mt-16 text-white">
       <RedBackdrop />
@@ -240,64 +279,6 @@ const businessPlans: Plan[] = [
           >
             <Icon :icon="extension.icon" class="size-6 sm:size-7" />
           </span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Planos empresariais e atendimento -->
-    <div id="business-plans" class="band scroll-mt-16 bg-page-alt">
-      <div class="mx-auto flex w-full max-w-6xl flex-col gap-10">
-        <div class="mx-auto flex max-w-2xl flex-col items-center gap-4 text-center">
-          <span
-            v-reveal
-            class="inline-flex items-center gap-2 text-sm font-semibold tracking-wider text-red-600 uppercase"
-          >
-            <Icon icon="lucide:briefcase" class="size-4" />
-            Planos empresariais
-          </span>
-          <h3 v-reveal="90" class="text-3xl font-bold tracking-tight text-neutral-900 sm:text-5xl">
-            Internet fibra <span class="text-red-600">para a sua empresa</span>
-          </h3>
-        </div>
-
-        <div class="grid gap-6 md:grid-cols-3">
-          <PlanCard
-            v-for="(plan, index) in businessPlans"
-            :key="plan.name"
-            v-reveal="index * 90"
-            :plan="plan"
-          />
-        </div>
-
-        <div
-          v-reveal
-          class="flex flex-col gap-5 rounded-3xl border border-neutral-200 bg-surface p-6 shadow-sm sm:p-8 md:flex-row md:items-center"
-        >
-          <span class="icon-chip size-12 rounded-2xl">
-            <Icon icon="lucide:headset" class="size-6" />
-          </span>
-          <div class="flex flex-col gap-1">
-            <h4 class="text-xl font-bold text-neutral-900">
-              Atendimento especializado para empresas
-            </h4>
-            <p class="text-neutral-600">
-              Empresa não pode ficar parada: por isso, clientes empresariais têm preferência no
-              nosso atendimento.
-            </p>
-          </div>
-          <Button
-            :href="
-              whatsappLink(
-                'Olá! Gostaria de falar com um atendente sobre soluções para a minha empresa.',
-              )
-            "
-            external
-            variant="light"
-            class="w-fit shrink-0 px-6 py-3 font-medium md:ml-auto"
-          >
-            <Icon icon="lucide:message-circle" class="size-4" />
-            Falar com um atendente
-          </Button>
         </div>
       </div>
     </div>

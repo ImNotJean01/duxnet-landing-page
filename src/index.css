@@ -11,6 +11,10 @@
 
   /* Tablet em pé (iPad mini tem 744px), entre `sm` e `md`: `tablet:` */
   --breakpoint-tablet: 44rem;
+
+  /* A partir daqui o header mostra os links em vez do botão de menu (entre `lg` e `xl`, para valer
+     também em notebooks com zoom ou escala de 125%): `desktop:` */
+  --breakpoint-desktop: 68rem;
 }
 
 /* Cores dos desenhos: fitas do fundo e mapa do Brasil */

@@ -2,6 +2,7 @@
 import { Icon } from '@iconify/vue'
 import BusinessSolutions from '@/components/BusinessSolutions.vue'
 import PlanCard, { type Plan } from '@/components/PlanCard.vue'
+import SkeeloBanner from '@/components/SkeeloBanner.vue'
 import StreamingBanner from '@/components/StreamingBanner.vue'
 import Tabs, { type TabItem } from '@/components/Tabs.vue'
 import { plansTab, type PlansTab } from '@/utils/plansTab'
@@ -14,6 +15,9 @@ const tabs: (TabItem & { value: PlansTab })[] = [
   { value: 'chip', label: 'Duxmóvel', icon: 'lucide:smartphone' },
 ]
 
+// Incluído em todos os planos fibra residenciais (os empresariais não têm)
+const skeelo = 'Skeelo: aplicativo de livros'
+
 // Planos e preços passados pela Duxnet em dezembro de 2026
 const urbanPlans: Plan[] = [
   {
@@ -21,7 +25,7 @@ const urbanPlans: Plan[] = [
     amount: '400',
     unit: 'Mega',
     price: '120,00',
-    features: ['41 canais de TV ao vivo', 'Roteador Wi-Fi 6', 'Instalação gratuita'],
+    features: ['41 canais de TV ao vivo', skeelo, 'Roteador Wi-Fi 6', 'Instalação gratuita'],
   },
   {
     name: 'Fibra 700',
@@ -30,6 +34,7 @@ const urbanPlans: Plan[] = [
     price: '150,00',
     features: [
       '108 canais de TV ao vivo ou opções de entretenimento: Watch, HBO Max e Universal',
+      skeelo,
       'Roteador Wi-Fi 6',
       'Instalação gratuita',
     ],
@@ -40,7 +45,7 @@ const urbanPlans: Plan[] = [
     amount: '1000',
     unit: 'Mega',
     price: '199,90',
-    features: ['Opções de combos de entretenimento', 'Roteador Wi-Fi 6'],
+    features: ['Opções de combos de entretenimento', skeelo, 'Roteador Wi-Fi 6'],
   },
 ]
 
@@ -50,14 +55,14 @@ const ruralPlans: Plan[] = [
     amount: '220',
     unit: 'Mega',
     price: '155,00',
-    features: ['41 canais de TV ao vivo', 'Roteador Wi-Fi 6', 'Instalação gratuita'],
+    features: ['41 canais de TV ao vivo', skeelo, 'Roteador Wi-Fi 6', 'Instalação gratuita'],
   },
   {
     name: 'Rural 440',
     amount: '440',
     unit: 'Mega',
     price: '175,00',
-    features: ['41 canais de TV ao vivo', 'Roteador Wi-Fi 6', 'Instalação gratuita'],
+    features: ['41 canais de TV ao vivo', skeelo, 'Roteador Wi-Fi 6', 'Instalação gratuita'],
     featured: true,
   },
   {
@@ -65,7 +70,7 @@ const ruralPlans: Plan[] = [
     amount: '660',
     unit: 'Mega',
     price: '205,00',
-    features: ['41 canais de TV ao vivo', 'Roteador Wi-Fi 6', 'Instalação gratuita'],
+    features: ['41 canais de TV ao vivo', skeelo, 'Roteador Wi-Fi 6', 'Instalação gratuita'],
   },
 ]
 
@@ -164,7 +169,11 @@ const chipPlans: Plan[] = [
               :plan="plan"
             />
           </div>
-          <StreamingBanner />
+          <!-- A margem negativa cancela o respiro do fim da seção, para a faixa encostar na próxima -->
+          <div class="mt-16 -mb-16 sm:-mb-24">
+            <StreamingBanner />
+            <SkeeloBanner />
+          </div>
         </template>
 
         <!-- Zona rural -->
@@ -215,7 +224,11 @@ const chipPlans: Plan[] = [
             <Icon icon="lucide:map-pin" class="size-4 text-red-600" />
             Consulte a disponibilidade para a sua região.
           </p>
-          <StreamingBanner />
+          <!-- A margem negativa cancela o respiro do fim da seção, para a faixa encostar na próxima -->
+          <div class="mt-16 -mb-16 sm:-mb-24">
+            <StreamingBanner />
+            <SkeeloBanner />
+          </div>
         </template>
 
         <!-- Empresas -->
