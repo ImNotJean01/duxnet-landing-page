@@ -64,8 +64,8 @@ interface Ripple {
   strength: number
 }
 
-const SIGNAL_COUNT = 14
-const RIPPLE_SPEED = 9
+const SIGNAL_COUNT = 11
+const RIPPLE_SPEED = 8
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 // A parte parada do mapa, desenhada uma vez só por tamanho de tela
@@ -133,7 +133,7 @@ function createSignal(): Signal {
   return {
     path: findPath(from, to),
     progress: -Math.random() * 25,
-    speed: 16 + Math.random() * 16,
+    speed: 13 + Math.random() * 10,
   }
 }
 
@@ -195,7 +195,7 @@ function update(seconds: number) {
 
   // A região da Duxnet pulsa de tempos em tempos
   if (time >= nextPulse) {
-    nextPulse = time + 2.6
+    nextPulse = time + 3
     ripples.push({
       column: hubColumn - 0.5,
       row: hubRow - 0.5,
@@ -241,7 +241,7 @@ function draw() {
     square(ctx, cell, 0.66 + warmth * 0.2)
   })
   ctx.globalAlpha = 1
-  for (const hub of hubs) square(ctx, cells[hub]!, 0.92)
+  for (const hub of hubs) square(ctx, cells[hub]!, 0.66)
 }
 
 function tick(timestamp: number) {
