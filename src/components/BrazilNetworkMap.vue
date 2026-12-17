@@ -303,8 +303,13 @@ onUnmounted(() => {
         top: `${(LABEL.row / ROWS) * 100}%`,
       }"
     >
-      <span class="text-sm font-semibold text-neutral-900 sm:text-lg">Cacoal e região</span>
-      <span class="text-xs text-neutral-500 sm:text-sm">Rondônia e Mato Grosso</span>
+      <span class="text-sm font-semibold text-neutral-900 sm:text-lg tablet:text-sm lg:text-lg"
+        >Cacoal e região</span
+      >
+      <span
+        class="text-xs text-neutral-500 sm:text-sm tablet:max-w-24 tablet:text-xs lg:max-w-none lg:text-sm"
+        >Rondônia e Mato Grosso</span
+      >
     </div>
   </div>
 </template>

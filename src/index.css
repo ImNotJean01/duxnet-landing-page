@@ -8,6 +8,9 @@
   --color-page-alt: #ededee;
   --color-page-hover: #e4e4e7;
   --color-surface: #ffffff;
+
+  /* Tablet em pé (iPad mini tem 744px), entre `sm` e `md`: `tablet:` */
+  --breakpoint-tablet: 44rem;
 }
 
 /* Cores dos desenhos: fitas do fundo e mapa do Brasil */

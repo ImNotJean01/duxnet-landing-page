@@ -70,6 +70,28 @@ const heroWaves: WaveSpec[] = [
   },
 ]
 
+// Com o mapa embaixo do texto, só o meio das fitas aparece, e o topo ficaria vazio: estas o preenchem
+const heroTopWaves: WaveSpec[] = [
+  {
+    yRight: 150,
+    yLeft: -170,
+    wobble: [0, 15, -10, 20, -15, 0],
+    width: 36,
+    twists: 1.4,
+    phase: 0.8,
+    tone: 'b',
+  },
+  {
+    yRight: 265,
+    yLeft: -55,
+    wobble: [0, -15, 20, -15, 10, 0],
+    width: 44,
+    twists: 1.2,
+    phase: 0.4,
+    tone: 'c',
+  },
+]
+
 // Conteúdo de exemplo: troque pelos dados reais da Duxnet.
 const highlights = [
   { icon: 'lucide:map', value: 'Urbano e rural', label: 'cobertura ampla' },
@@ -84,24 +106,26 @@ const highlights = [
     class="hero-bg relative isolate flex min-h-dvh w-full items-center overflow-hidden px-5 pt-24 pb-12 sm:px-10 xl:px-[10vw] sm:pt-28 sm:pb-16"
   >
     <!-- Fundo: fitas cinza suaves, como seda, ondulando devagar -->
-    <AnimatedWaveBackground :waves="heroWaves" />
+    <AnimatedWaveBackground :waves="heroWaves" :stacked-waves="heroTopWaves" />
 
     <div
-      class="mx-auto grid w-full max-w-6xl items-center 2xl:max-w-[1600px] gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-14"
+      class="mx-auto grid w-full max-w-6xl items-center 2xl:max-w-[1600px] gap-12 tablet:grid-cols-[1.1fr_1fr] tablet:gap-6 md:gap-8 lg:gap-14"
     >
       <!-- Texto -->
       <div class="flex min-w-0 flex-col items-start gap-6 sm:gap-7">
         <h1
-          class="text-[2.5rem] leading-[1.05] font-bold tracking-tight text-neutral-900 sm:text-6xl 2xl:max-w-2xl 2xl:text-7xl"
+          class="text-[2.5rem] leading-[1.05] font-bold tracking-tight text-neutral-900 sm:text-6xl tablet:text-[2.5rem] lg:text-6xl 2xl:max-w-2xl 2xl:text-7xl"
         >
           Internet ultra rápida pra quem
           <span class="text-red-600">não pode parar.</span>
         </h1>
 
-        <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
+        <div
+          class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap tablet:gap-2 md:gap-3"
+        >
           <Button
             variant="red"
-            class="justify-center px-6 py-3 font-medium"
+            class="justify-center px-6 py-3 font-medium tablet:px-3 tablet:py-2.5 md:px-4 tablet:text-sm lg:px-6 lg:py-3 lg:text-base"
             @click="scrollToSection('what-we-offer')"
           >
             Ver planos
@@ -113,7 +137,7 @@ const highlights = [
             "
             external
             variant="light"
-            class="justify-center px-6 py-3"
+            class="justify-center px-6 py-3 tablet:px-3 tablet:py-2.5 md:px-4 tablet:text-sm lg:px-6 lg:py-3 lg:text-base"
           >
             <Icon icon="lucide:map-pin" class="size-4" />
             Consultar cobertura
@@ -125,10 +149,13 @@ const highlights = [
         >
           <li v-for="item in highlights" :key="item.label" class="flex min-w-0 flex-col gap-1">
             <Icon :icon="item.icon" class="size-5 text-red-600" />
-            <span class="text-sm leading-tight font-semibold text-neutral-900 sm:text-lg">{{
-              item.value
+            <span
+              class="text-sm leading-tight font-semibold text-neutral-900 sm:text-lg tablet:text-sm lg:text-lg"
+              >{{ item.value }}</span
+            >
+            <span class="text-xs text-neutral-500 sm:text-sm tablet:text-xs lg:text-sm">{{
+              item.label
             }}</span>
-            <span class="text-xs text-neutral-500 sm:text-sm">{{ item.label }}</span>
           </li>
         </ul>
       </div>
