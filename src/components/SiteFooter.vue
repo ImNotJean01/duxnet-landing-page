@@ -136,11 +136,12 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
           rel="noopener noreferrer"
           class="group inline-flex items-center gap-2 rounded-full px-3 py-1.5 transition-colors hover:bg-page-hover hover:text-neutral-900"
         >
-          <img
-            src="/pedro-logo.png"
-            alt=""
-            class="h-6 w-auto dark:invert transition-transform group-hover:-rotate-12"
-          />
+          <!-- O PNG só tem o preto; o fundo cinza (zinc não muda com o tema) deixa o pinguim igual nos dois modos -->
+          <span
+            class="inline-flex size-11 shrink-0 items-end justify-center overflow-hidden rounded-full border-2 border-zinc-300 bg-zinc-300 transition-transform group-hover:-rotate-12"
+          >
+            <img src="/pedro-logo.png" alt="" class="h-7 w-auto shrink-0" />
+          </span>
           Made by <span class="font-semibold text-neutral-900">Pedro</span>
         </a>
       </div>

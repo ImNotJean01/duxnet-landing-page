@@ -14,8 +14,8 @@
 :root {
   color-scheme: light;
   --wave-light: #f9f9fa;
-  --wave-mid: #ededef;
-  --wave-low: #e6e6e9;
+  --wave-mid: #e2e2e6;
+  --wave-low: #d3d3d9;
   --map-square: #c9c9cf;
   --map-region: #8f8f98;
 }
