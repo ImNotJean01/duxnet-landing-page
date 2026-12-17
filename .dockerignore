@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+.vscode
+node_modules
+dist
+coverage
+*.log
+*.local
+.env*
+*.tsbuildinfo
+.eslintcache
+Dockerfile
+docker-compose.yml
+README.md

@@ -79,3 +79,16 @@ pnpm lint      # oxlint + ESLint
 ```
 
 Requer Node.js `^22.18.0` ou `>=24.12.0`.
+
+### Com Docker
+
+Só precisa do [Docker](https://docs.docker.com/get-docker/) com o Compose; não é preciso instalar Node.js nem pnpm.
+
+```sh
+docker compose up --build       # site de produção em http://localhost:8080
+docker compose up --build dev   # desenvolvimento em http://localhost:5173, com recarga automática
+docker compose down             # para o site de produção
+```
+
+Para usar outra porta: `PORT=3000 docker compose up --build` (ou `DEV_PORT`, no desenvolvimento).
+
