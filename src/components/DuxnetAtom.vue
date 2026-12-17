@@ -26,13 +26,14 @@ function orbitPath(angle: number) {
 
 // `start` é onde cada logo começa na órbita, em %. Os valores foram calculados para nenhuma encostar
 // na outra durante a volta: ao trocar uma logo, mantenha o `start`
+// BASE_URL para funcionar no GitHub Pages, onde o site fica numa subpasta
 const app = (name: string, start: number) => ({
-  logo: `/${name}-logo.png`,
+  logo: `${import.meta.env.BASE_URL}${name}-logo.png`,
   radius: APP_RADIUS,
   start,
 })
 const channel = (name: string, start: number) => ({
-  logo: `/channels/${name}.png`,
+  logo: `${import.meta.env.BASE_URL}channels/${name}.png`,
   radius: CHANNEL_RADIUS,
   start,
 })
