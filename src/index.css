@@ -62,7 +62,7 @@ body {
   background: var(--color-page);
 }
 
-/* Links do header (#what-we-offer etc.) rolam suavemente, exceto para quem prefere menos movimento */
+/* Links do header (#planos etc.) rolam suavemente, exceto para quem prefere menos movimento */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;

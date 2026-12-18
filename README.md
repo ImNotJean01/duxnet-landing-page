@@ -41,7 +41,6 @@ src/
 ├── views/HomeView.vue          # Página: header, seções e footer
 ├── components/
 │   ├── HeroSection.vue         # Hero com o mapa do Brasil
-│   ├── HeroSectionBackup.vue   # Backup da hero com os cards e o fundo parado (fora de uso)
 │   ├── WhatWeOfferSection.vue  # Planos (urbano, rural, empresas, Duxmóvel)
 │   ├── BusinessSolutions.vue   # Aba Empresas: ponto eletrônico, telefonia e planos, em faixas
 │   ├── AppBanner.vue           # Seção do aplicativo Duxnet

@@ -10,11 +10,11 @@ defineProps<{
 const year = new Date().getFullYear()
 
 const links = [
-  { label: 'Planos', to: { path: '/', hash: '#what-we-offer' } },
-  { label: 'Nossa internet', to: { path: '/', hash: '#our-internet' } },
-  { label: 'Onde atuamos', to: { path: '/', hash: '#where-we-are' } },
-  { label: 'Sobre nós', to: { path: '/', hash: '#about-us' } },
-  { label: 'Perguntas frequentes', to: '/common-questions' },
+  { label: 'Planos', to: { path: '/', hash: '#planos' } },
+  { label: 'Nossa internet', to: { path: '/', hash: '#nossa-internet' } },
+  { label: 'Onde atuamos', to: { path: '/', hash: '#onde-atuamos' } },
+  { label: 'Sobre nós', to: { path: '/', hash: '#sobre-nos' } },
+  { label: 'Perguntas frequentes', to: '/perguntas-frequentes' },
 ]
 
 const socials = [
@@ -125,7 +125,7 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
           <span class="whitespace-nowrap">DUX TELECOM LTDA</span> ·
           <span class="whitespace-nowrap">CNPJ 09.443.451/0001-78</span> ·
           <RouterLink
-            to="/documents"
+            to="/documentos"
             class="font-semibold text-neutral-900 transition-colors hover:text-red-600"
             >Documentos</RouterLink
           >
@@ -134,13 +134,13 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
           :href="portfolioUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="group inline-flex items-center gap-2 rounded-full px-3 py-1.5 transition-colors hover:bg-page-hover hover:text-neutral-900"
+          class="group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors hover:bg-page-hover hover:text-neutral-900"
         >
-          <!-- O PNG só tem o preto; o fundo cinza (zinc não muda com o tema) deixa o pinguim igual nos dois modos -->
+          <!-- O fundo cinza (zinc não muda com o tema) separa a cabeça preta do fundo escuro no modo dark -->
           <span
-            class="inline-flex size-11 shrink-0 items-end justify-center overflow-hidden rounded-full border-2 border-zinc-300 bg-zinc-300 transition-transform group-hover:-rotate-12"
+            class="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-300 transition-transform group-hover:-rotate-12"
           >
-            <img src="/pedro-logo.png" alt="" class="h-7 w-auto shrink-0" />
+            <img src="/pedro-logo.png" alt="" class="size-5 shrink-0" />
           </span>
           Made by <span class="font-semibold text-neutral-900">Pedro</span>
         </a>

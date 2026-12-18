@@ -12,7 +12,7 @@ defineProps<{
   clientAreaUrl: string
 }>()
 
-const plansSection = { path: '/', hash: '#what-we-offer' }
+const plansSection = { path: '/', hash: '#planos' }
 
 // Links com opções. `tab` é a aba da seção dos planos que a opção abre; em "Para sua empresa" é
 // sempre a mesma, e o que muda é a faixa dela até onde a página rola.
@@ -31,19 +31,19 @@ const navGroups: { label: string; options: HeaderDropdownOption[] }[] = [
       {
         label: 'Planos fibra',
         icon: 'lucide:wifi',
-        to: { path: '/', hash: '#business-plans' },
+        to: { path: '/', hash: '#planos-empresariais' },
         tab: 'empresas',
       },
       {
         label: 'Ponto eletrônico',
         icon: 'lucide:fingerprint',
-        to: { path: '/', hash: '#time-clock' },
+        to: { path: '/', hash: '#ponto-eletronico' },
         tab: 'empresas',
       },
       {
         label: 'Telefonia',
         icon: 'lucide:phone-call',
-        to: { path: '/', hash: '#telephony' },
+        to: { path: '/', hash: '#telefonia' },
         tab: 'empresas',
       },
     ],
@@ -51,17 +51,21 @@ const navGroups: { label: string; options: HeaderDropdownOption[] }[] = [
   {
     label: 'Sobre nossa internet',
     options: [
-      { label: 'Melhorar meu Wi-Fi', icon: 'lucide:wifi', to: { path: '/', hash: '#better-wifi' } },
+      {
+        label: 'Melhorar meu Wi-Fi',
+        icon: 'lucide:wifi',
+        to: { path: '/', hash: '#melhorar-wifi' },
+      },
       { label: 'RB / MikroTik', icon: 'lucide:router', to: { path: '/', hash: '#mikrotik' } },
-      { label: 'Eventos', icon: 'lucide:party-popper', to: { path: '/', hash: '#events' } },
-      { label: 'Nossa fibra', icon: 'lucide:zap', to: { path: '/', hash: '#our-fiber' } },
+      { label: 'Eventos', icon: 'lucide:party-popper', to: { path: '/', hash: '#eventos' } },
+      { label: 'Nossa fibra', icon: 'lucide:zap', to: { path: '/', hash: '#nossa-fibra' } },
     ],
   },
 ]
 
 const navLinks = [
-  { label: 'Sobre nós', to: { path: '/', hash: '#about-us' } },
-  { label: 'Perguntas frequentes', to: { path: '/common-questions' } },
+  { label: 'Sobre nós', to: { path: '/', hash: '#sobre-nos' } },
+  { label: 'Perguntas frequentes', to: { path: '/perguntas-frequentes' } },
 ]
 
 // Fica true assim que a página rola um pouco, para dar cor ao header

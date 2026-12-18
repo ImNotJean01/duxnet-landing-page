@@ -8,8 +8,8 @@ export const plansTab = ref<PlansTab>('urbana')
 
 // Partes das abas que têm link próprio (o id de cada uma) e a aba em que ficam
 export const hashTabs: Record<string, PlansTab> = {
-  '#time-clock': 'empresas',
-  '#telephony': 'empresas',
-  '#business-plans': 'empresas',
-  '#radio-plans': 'rural',
+  '#ponto-eletronico': 'empresas',
+  '#telefonia': 'empresas',
+  '#planos-empresariais': 'empresas',
+  '#planos-via-radio': 'rural',
 }

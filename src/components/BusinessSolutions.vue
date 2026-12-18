@@ -78,7 +78,7 @@ const businessPlans: Plan[] = [
   <!-- A margem negativa cancela o respiro do fim da seção: a última faixa encosta na próxima seção -->
   <div class="-mb-16 sm:-mb-24">
     <!-- Planos empresariais, logo no começo como nas outras abas, e atendimento -->
-    <div id="business-plans" class="grid scroll-mt-24 gap-6 md:grid-cols-3">
+    <div id="planos-empresariais" class="grid scroll-mt-24 gap-6 md:grid-cols-3">
       <PlanCard
         v-for="(plan, index) in businessPlans"
         :key="plan.name"
@@ -117,7 +117,7 @@ const businessPlans: Plan[] = [
     </div>
 
     <!-- Ponto eletrônico integrado com o Secullum RH -->
-    <div id="time-clock" class="band isolate scroll-mt-16 text-white">
+    <div id="ponto-eletronico" class="band isolate scroll-mt-16 text-white">
       <RedBackdrop />
       <Icon
         icon="lucide:fingerprint"
@@ -214,7 +214,7 @@ const businessPlans: Plan[] = [
     </div>
 
     <!-- Telefonia -->
-    <div id="telephony" class="band scroll-mt-16 bg-surface">
+    <div id="telefonia" class="band scroll-mt-16 bg-surface">
       <div class="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
         <div class="flex flex-col items-start gap-6">
           <span

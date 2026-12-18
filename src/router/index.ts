@@ -2,7 +2,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { hashTabs, plansTab } from '@/utils/plansTab'
 import HomeView from '@/views/HomeView.vue'
 
-const defaultTitle = 'Duxnet - internet ultra rápida'
+// Lido do <title> do index.html antes da primeira navegação: o título padrão fica só lá
+const defaultTitle = document.title
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -14,16 +15,19 @@ const router = createRouter({
     },
     {
       name: 'contracts',
-      path: '/documents',
+      path: '/documentos',
       component: () => import('@/views/ContractsView.vue'),
       meta: { title: 'Contratos - Duxnet' },
     },
     {
       name: 'faq',
-      path: '/common-questions',
+      path: '/perguntas-frequentes',
       component: () => import('@/views/FaqView.vue'),
       meta: { title: 'Perguntas frequentes - Duxnet' },
     },
+    // Endereços antigos, em inglês: quem tem o link salvo ou chega pela busca vai para o novo
+    { path: '/documents', redirect: '/documentos' },
+    { path: '/common-questions', redirect: '/perguntas-frequentes' },
     {
       // Qualquer endereço que não existe
       name: 'not-found',

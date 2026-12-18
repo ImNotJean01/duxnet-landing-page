@@ -6,9 +6,13 @@ import Button from '@/components/Button.vue'
 import { whatsappLink } from '@/utils/whatsapp'
 
 const shortcuts = [
-  { label: 'Planos', icon: 'lucide:wifi', to: { path: '/', hash: '#what-we-offer' } },
-  { label: 'Perguntas frequentes', icon: 'lucide:circle-help', to: { path: '/common-questions' } },
-  { label: 'Contratos', icon: 'lucide:file-text', to: { path: '/documents' } },
+  { label: 'Planos', icon: 'lucide:wifi', to: { path: '/', hash: '#planos' } },
+  {
+    label: 'Perguntas frequentes',
+    icon: 'lucide:circle-help',
+    to: { path: '/perguntas-frequentes' },
+  },
+  { label: 'Contratos', icon: 'lucide:file-text', to: { path: '/documentos' } },
 ]
 
 // Mesmo fundo de fitas da hero

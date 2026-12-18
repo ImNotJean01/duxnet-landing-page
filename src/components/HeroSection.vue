@@ -126,7 +126,7 @@ const highlights = [
           <Button
             variant="red"
             class="justify-center px-6 py-3 font-medium tablet:px-3 tablet:py-2.5 md:px-4 tablet:text-sm lg:px-6 lg:py-3 lg:text-base"
-            @click="scrollToSection('what-we-offer')"
+            @click="scrollToSection('planos')"
           >
             Ver planos
             <Icon icon="lucide:arrow-right" class="size-4" />

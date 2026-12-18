@@ -134,10 +134,7 @@ const chipPlans: Plan[] = [
 </script>
 
 <template>
-  <section
-    id="what-we-offer"
-    class="scroll-mt-16 overflow-x-clip bg-page px-5 py-16 sm:px-10 sm:py-24"
-  >
+  <section id="planos" class="scroll-mt-16 overflow-x-clip bg-page px-5 py-16 sm:px-10 sm:py-24">
     <div class="mx-auto flex max-w-6xl flex-col gap-12">
       <!-- Título -->
       <div class="mx-auto flex max-w-2xl flex-col items-center gap-4 text-center">
@@ -193,7 +190,7 @@ const chipPlans: Plan[] = [
 
           <!-- Via rádio: opção a mais, para áreas remotas -->
           <div
-            id="radio-plans"
+            id="planos-via-radio"
             v-reveal
             class="scroll-mt-24 mx-auto mt-14 mb-8 flex max-w-2xl flex-col items-center gap-3 text-center"
           >

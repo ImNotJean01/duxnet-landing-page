@@ -96,7 +96,7 @@ const service = [
 </script>
 
 <template>
-  <section id="about-us" class="scroll-mt-16 border-t border-neutral-200 bg-page">
+  <section id="sobre-nos" class="scroll-mt-16 border-t border-neutral-200 bg-page">
     <!-- Quem somos, com os números da empresa -->
     <div class="relative isolate overflow-hidden px-5 py-16 sm:px-10 sm:py-24">
       <WaveBackground :waves="introWaves" />
