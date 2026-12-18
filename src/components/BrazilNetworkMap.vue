@@ -120,18 +120,36 @@ function findPath(from: number, to: number): number[] {
   return path
 }
 
+const isHub = (index: number) => cells[index]!.kind === '#'
+
+/**
+ * A região da Duxnet é ponta de caminho, nunca passagem: o sinal sai da borda dela (sem andar
+ * por dentro) e termina no primeiro quadradinho dela em que encosta
+ */
+function stopAtRegion(path: number[]): number[] {
+  let start = 0
+  while (start + 1 < path.length && isHub(path[start]!) && isHub(path[start + 1]!)) start++
+  const end = path.findIndex((cell, i) => i > start && isHub(cell))
+  return path.slice(start, end === -1 ? undefined : end + 1)
+}
+
 function createSignal(): Signal {
-  const anywhere = () => Math.floor(Math.random() * cells.length)
+  const outside = () => {
+    let cell: number
+    do cell = Math.floor(Math.random() * cells.length)
+    while (isHub(cell))
+    return cell
+  }
   const kind = Math.random()
   const [from, to] =
     kind < 0.55
-      ? [pick(hubs), anywhere()]
+      ? [pick(hubs), outside()]
       : kind < 0.85
-        ? [anywhere(), pick(hubs)]
-        : [anywhere(), anywhere()]
+        ? [outside(), pick(hubs)]
+        : [outside(), outside()]
   // Começa "atrasado", para os sinais não saírem todos juntos
   return {
-    path: findPath(from, to),
+    path: stopAtRegion(findPath(from, to)),
     progress: -Math.random() * 25,
     speed: 13 + Math.random() * 10,
   }
