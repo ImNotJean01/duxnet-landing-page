@@ -69,7 +69,7 @@ const router = useRouter()
 
 function showFiberPlans() {
   plansTab.value = 'urbana'
-  router.push({ path: '/', hash: '#planos' })
+  router.push({ path: '/', hash: '#planos-cidade' })
 }
 
 function showRadioPlans() {

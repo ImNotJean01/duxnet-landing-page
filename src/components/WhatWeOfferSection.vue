@@ -158,7 +158,7 @@ const chipPlans: Plan[] = [
           <p v-reveal class="mb-8 text-center text-neutral-600">
             Fibra óptica de ponta a ponta para quem mora na cidade.
           </p>
-          <div class="grid gap-6 md:grid-cols-3">
+          <div id="planos-cidade" class="grid scroll-mt-24 gap-6 md:grid-cols-3">
             <PlanCard
               v-for="(plan, index) in urbanPlans"
               :key="plan.name"
@@ -179,7 +179,7 @@ const chipPlans: Plan[] = [
             Fibra óptica também no campo: a mesma internet da cidade para a sua casa e a sua
             propriedade rural.
           </p>
-          <div class="grid gap-6 md:grid-cols-3">
+          <div id="planos-rural" class="grid scroll-mt-24 gap-6 md:grid-cols-3">
             <PlanCard
               v-for="(plan, index) in ruralPlans"
               :key="plan.name"
@@ -241,7 +241,7 @@ const chipPlans: Plan[] = [
           <p v-reveal class="mb-8 text-center text-neutral-600">
             O chip de celular da Duxnet: traga seu número e fique conectado em qualquer lugar.
           </p>
-          <div class="grid gap-6 md:grid-cols-3">
+          <div id="duxmovel" class="grid scroll-mt-24 gap-6 md:grid-cols-3">
             <PlanCard
               v-for="(plan, index) in chipPlans"
               :key="plan.name"

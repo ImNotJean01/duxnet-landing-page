@@ -12,17 +12,30 @@ defineProps<{
   clientAreaUrl: string
 }>()
 
-const plansSection = { path: '/', hash: '#planos' }
-
-// Links com opções. `tab` é a aba da seção dos planos que a opção abre; em "Para sua empresa" é
-// sempre a mesma, e o que muda é a faixa dela até onde a página rola.
+// Links com opções. `tab` é a aba da seção dos planos que a opção abre, e o hash é a parte dela
+// até onde a página rola.
 const navGroups: { label: string; options: HeaderDropdownOption[] }[] = [
   {
     label: 'Planos para você',
     options: [
-      { label: 'Planos área urbana', icon: 'lucide:building', to: plansSection, tab: 'urbana' },
-      { label: 'Planos área rural', icon: 'lucide:tractor', to: plansSection, tab: 'rural' },
-      { label: 'Duxmóvel', icon: 'lucide:smartphone', to: plansSection, tab: 'chip' },
+      {
+        label: 'Planos área urbana',
+        icon: 'lucide:building',
+        to: { path: '/', hash: '#planos-cidade' },
+        tab: 'urbana',
+      },
+      {
+        label: 'Planos área rural',
+        icon: 'lucide:tractor',
+        to: { path: '/', hash: '#planos-rural' },
+        tab: 'rural',
+      },
+      {
+        label: 'Duxmóvel',
+        icon: 'lucide:smartphone',
+        to: { path: '/', hash: '#duxmovel' },
+        tab: 'chip',
+      },
     ],
   },
   {
