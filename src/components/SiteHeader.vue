@@ -40,24 +40,28 @@ const navGroups: { label: string; options: HeaderDropdownOption[] }[] = [
   },
   {
     label: 'Para sua empresa',
+    // Canal executivo /empresas (Duxnet Corporate)
     options: [
+      { label: 'Atendimento executivo', icon: 'lucide:briefcase', to: { path: '/empresas' } },
       {
-        label: 'Planos fibra',
-        icon: 'lucide:wifi',
-        to: { path: '/', hash: '#planos-empresariais' },
-        tab: 'empresas',
+        label: 'Topologia da operação',
+        icon: 'lucide:network',
+        to: { path: '/empresas', hash: '#topologia' },
       },
       {
-        label: 'Ponto eletrônico',
+        label: 'Ponto e Secullum RH',
         icon: 'lucide:fingerprint',
-        to: { path: '/', hash: '#ponto-eletronico' },
-        tab: 'empresas',
+        to: { path: '/empresas', hash: '#secullum' },
       },
       {
-        label: 'Telefonia',
-        icon: 'lucide:phone-call',
-        to: { path: '/', hash: '#telefonia' },
-        tab: 'empresas',
+        label: 'Mesa concierge B2B',
+        icon: 'lucide:list-checks',
+        to: { path: '/empresas', hash: '#concierge' },
+      },
+      {
+        label: 'Operação 7 dias',
+        icon: 'lucide:shield-check',
+        to: { path: '/empresas', hash: '#continuidade' },
       },
     ],
   },

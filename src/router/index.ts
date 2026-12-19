@@ -29,6 +29,13 @@ const router = createRouter({
     { path: '/documents', redirect: '/documentos' },
     { path: '/common-questions', redirect: '/perguntas-frequentes' },
     {
+      // Canal executivo Duxnet Corporate (B2B): atmosfera própria, cápsula flutuante e rodapé integrado
+      name: 'business',
+      path: '/empresas',
+      component: () => import('@/views/BusinessView.vue'),
+      meta: { title: 'Duxnet Corporate - Atendimento Executivo', hideHeader: true, hideFooter: true },
+    },
+    {
       // Qualquer endereço que não existe
       name: 'not-found',
       path: '/:pathMatch(.*)*',
