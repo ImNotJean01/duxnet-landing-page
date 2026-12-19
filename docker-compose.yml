@@ -1,0 +1,22 @@
+services:
+  # Site de produção: docker compose up --build
+  web:
+    build:
+      context: .
+      target: production
+    ports:
+      - '${PORT:-8080}:8080'
+    restart: unless-stopped
+
+  # Desenvolvimento, com as mudanças aparecendo na hora: docker compose up --build dev
+  dev:
+    profiles: [dev]
+    build:
+      context: .
+      target: dev
+    ports:
+      - '${DEV_PORT:-5173}:5173'
+    volumes:
+      - .:/app
+      # Mantém as dependências do container, e não as da máquina
+      - /app/node_modules

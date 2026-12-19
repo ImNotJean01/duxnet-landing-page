@@ -208,7 +208,7 @@ onUnmounted(() => resizeObserver?.disconnect())
         <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
           <Button
             class="justify-center bg-red-600 px-6 py-3 font-medium text-white shadow-lg shadow-red-600/25 transition hover:bg-red-700"
-            @click="scrollToSection('what-we-offer')"
+            @click="scrollToSection('planos')"
           >
             Ver planos
             <Icon icon="lucide:arrow-right" class="size-4" />

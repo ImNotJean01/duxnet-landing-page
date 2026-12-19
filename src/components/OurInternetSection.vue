@@ -69,12 +69,12 @@ const router = useRouter()
 
 function showFiberPlans() {
   plansTab.value = 'urbana'
-  router.push({ path: '/', hash: '#what-we-offer' })
+  router.push({ path: '/', hash: '#planos-cidade' })
 }
 
 function showRadioPlans() {
   plansTab.value = 'rural'
-  router.push({ path: '/', hash: '#radio-plans' })
+  router.push({ path: '/', hash: '#planos-via-radio' })
 }
 
 // Pontos da ilustração da rede mesh (coordenadas no viewBox 0 0 400 220)
@@ -96,7 +96,7 @@ const meshLinks = [
 </script>
 
 <template>
-  <section id="our-internet" class="scroll-mt-16 border-t border-neutral-200 bg-page">
+  <section id="nossa-internet" class="scroll-mt-16 border-t border-neutral-200 bg-page">
     <!-- Título -->
     <div
       class="mx-auto flex max-w-3xl flex-col items-center gap-4 px-5 py-16 text-center sm:px-10 sm:py-24"
@@ -119,7 +119,7 @@ const meshLinks = [
 
     <!-- Cobertura (mesh, AP e ponto secundário): faixa de ponta a ponta, com a ilustração
          encostada na lateral -->
-    <div id="better-wifi" class="scroll-mt-16 grid bg-surface lg:min-h-[34rem] lg:grid-cols-2">
+    <div id="melhorar-wifi" class="scroll-mt-16 grid bg-surface lg:min-h-[34rem] lg:grid-cols-2">
       <div class="coverage-text flex flex-col items-start justify-center gap-8 px-5 py-16 sm:px-10">
         <h3
           v-reveal
@@ -286,7 +286,7 @@ const meshLinks = [
 
     <!-- Eventos: faixa vermelha de ponta a ponta -->
     <div
-      id="events"
+      id="eventos"
       class="scroll-mt-16 relative isolate overflow-hidden px-5 py-16 text-white sm:px-10 sm:py-24"
     >
       <RedBackdrop :seed="8" />
@@ -324,7 +324,7 @@ const meshLinks = [
     </div>
 
     <!-- Fibra, com o rádio como opção a mais -->
-    <div id="our-fiber" class="scroll-mt-16 grid bg-surface lg:min-h-[34rem] lg:grid-cols-2">
+    <div id="nossa-fibra" class="scroll-mt-16 grid bg-surface lg:min-h-[34rem] lg:grid-cols-2">
       <div class="coverage-text flex flex-col items-start justify-center gap-6 px-5 py-16 sm:px-10">
         <span
           v-reveal

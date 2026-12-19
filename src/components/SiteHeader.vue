@@ -12,17 +12,30 @@ defineProps<{
   clientAreaUrl: string
 }>()
 
-const plansSection = { path: '/', hash: '#what-we-offer' }
-
-// Links com opções. `tab` é a aba da seção dos planos que a opção abre; em "Para sua empresa" é
-// sempre a mesma, e o que muda é a faixa dela até onde a página rola.
+// Links com opções. `tab` é a aba da seção dos planos que a opção abre, e o hash é a parte dela
+// até onde a página rola.
 const navGroups: { label: string; options: HeaderDropdownOption[] }[] = [
   {
     label: 'Planos para você',
     options: [
-      { label: 'Planos área urbana', icon: 'lucide:building', to: plansSection, tab: 'urbana' },
-      { label: 'Planos área rural', icon: 'lucide:tractor', to: plansSection, tab: 'rural' },
-      { label: 'Duxmóvel', icon: 'lucide:smartphone', to: plansSection, tab: 'chip' },
+      {
+        label: 'Planos área urbana',
+        icon: 'lucide:building',
+        to: { path: '/', hash: '#planos-cidade' },
+        tab: 'urbana',
+      },
+      {
+        label: 'Planos área rural',
+        icon: 'lucide:tractor',
+        to: { path: '/', hash: '#planos-rural' },
+        tab: 'rural',
+      },
+      {
+        label: 'Duxmóvel',
+        icon: 'lucide:smartphone',
+        to: { path: '/', hash: '#duxmovel' },
+        tab: 'chip',
+      },
     ],
   },
   {
@@ -55,17 +68,21 @@ const navGroups: { label: string; options: HeaderDropdownOption[] }[] = [
   {
     label: 'Sobre nossa internet',
     options: [
-      { label: 'Melhorar meu Wi-Fi', icon: 'lucide:wifi', to: { path: '/', hash: '#better-wifi' } },
+      {
+        label: 'Melhorar meu Wi-Fi',
+        icon: 'lucide:wifi',
+        to: { path: '/', hash: '#melhorar-wifi' },
+      },
       { label: 'RB / MikroTik', icon: 'lucide:router', to: { path: '/', hash: '#mikrotik' } },
-      { label: 'Eventos', icon: 'lucide:party-popper', to: { path: '/', hash: '#events' } },
-      { label: 'Nossa fibra', icon: 'lucide:zap', to: { path: '/', hash: '#our-fiber' } },
+      { label: 'Eventos', icon: 'lucide:party-popper', to: { path: '/', hash: '#eventos' } },
+      { label: 'Nossa fibra', icon: 'lucide:zap', to: { path: '/', hash: '#nossa-fibra' } },
     ],
   },
 ]
 
 const navLinks = [
-  { label: 'Sobre nós', to: { path: '/', hash: '#about-us' } },
-  { label: 'Perguntas frequentes', to: { path: '/common-questions' } },
+  { label: 'Sobre nós', to: { path: '/', hash: '#sobre-nos' } },
+  { label: 'Perguntas frequentes', to: { path: '/perguntas-frequentes' } },
 ]
 
 // Fica true assim que a página rola um pouco, para dar cor ao header
@@ -90,8 +107,9 @@ watch(menuOpen, (open) => {
   if (!open) openGroup.value = null
 })
 
-// Fecha o menu do celular se a tela crescer até o tamanho do desktop
-const desktop = window.matchMedia('(min-width: 1280px)')
+// Fecha o menu do celular se a tela crescer até o tamanho do desktop (`--breakpoint-desktop`, no
+// index.css)
+const desktop = window.matchMedia('(width >= 68rem)')
 function onBreakpoint(event: MediaQueryListEvent) {
   if (event.matches) menuOpen.value = false
 }
@@ -117,15 +135,15 @@ onUnmounted(() => {
     "
   >
     <div
-      class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10 lg:py-4 xl:px-8 min-[90rem]:px-10"
+      class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10 lg:py-4 desktop:gap-3 desktop:px-4 xl:gap-4 xl:px-8 min-[90rem]:px-10"
     >
       <RouterLink to="/#hero-section" class="shrink-0" @click="menuOpen = false">
-        <SiteLogo class="h-9 lg:h-10" />
+        <SiteLogo class="h-9 lg:h-10 desktop:h-8 xl:h-10" />
       </RouterLink>
 
       <!-- Desktop: links e botões na mesma linha -->
       <nav
-        class="hidden gap-4 text-sm whitespace-nowrap xl:flex min-[90rem]:gap-5 2xl:gap-6 2xl:text-base"
+        class="hidden gap-2.5 text-[0.8125rem] whitespace-nowrap desktop:flex xl:gap-4 xl:text-sm min-[90rem]:gap-5 2xl:gap-6 2xl:text-base"
       >
         <HeaderDropdown
           v-for="group in navGroups"
@@ -145,23 +163,23 @@ onUnmounted(() => {
       </nav>
 
       <div
-        class="hidden items-center gap-2 text-sm whitespace-nowrap xl:flex min-[90rem]:gap-3 2xl:gap-4 2xl:text-base"
+        class="hidden items-center gap-2 text-[0.8125rem] whitespace-nowrap desktop:flex xl:text-sm min-[90rem]:gap-3 2xl:gap-4 2xl:text-base"
       >
         <ThemeToggle />
-        <Button :href="clientAreaUrl" external variant="light"
-          ><Icon icon="lucide:user" class="size-4" />Área do cliente</Button
+        <Button :href="clientAreaUrl" external variant="light" class="max-xl:px-3"
+          ><Icon icon="lucide:user" class="hidden size-4 xl:block" />Área do cliente</Button
         >
         <Button
           :href="whatsappLink('Olá! Vim pelo site da Duxnet e gostaria de falar com vocês.')"
           external
           variant="red"
-          class="font-medium"
-          ><Icon icon="lucide:message-circle" class="size-4" />Fale conosco</Button
+          class="font-medium max-xl:px-3"
+          ><Icon icon="lucide:message-circle" class="hidden size-4 xl:block" />Fale conosco</Button
         >
       </div>
 
       <!-- Celular/tablet: tema e botão que abre o menu -->
-      <div class="flex gap-2 xl:hidden">
+      <div class="flex gap-2 desktop:hidden">
         <ThemeToggle />
         <button
           type="button"
@@ -180,7 +198,7 @@ onUnmounted(() => {
     <div
       v-show="menuOpen"
       id="mobile-menu"
-      class="flex h-[calc(100dvh-4rem)] flex-col gap-2 overflow-y-auto border-t bg-page border-neutral-200/70 px-4 pt-6 pb-8 sm:px-6 xl:hidden"
+      class="flex h-[calc(100dvh-4rem)] flex-col gap-2 overflow-y-auto border-t bg-page border-neutral-200/70 px-4 pt-6 pb-8 sm:px-6 desktop:hidden"
     >
       <template v-for="(group, index) in navGroups" :key="group.label">
         <button

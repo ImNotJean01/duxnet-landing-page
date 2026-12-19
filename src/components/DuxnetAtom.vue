@@ -1,11 +1,17 @@
 <script lang="ts" setup>
-import { Icon } from '@iconify/vue'
 import { useId } from 'vue'
 
-// A logo da Duxnet como o núcleo de um átomo, com bolinhas girando nas órbitas em volta.
+// A logo da Duxnet como o núcleo de um átomo, com logos girando nas órbitas em volta: as maiores são
+// dos aplicativos de TV dos planos e as menores, de canais.
 // Feito para fundo escuro (usa a logo branca).
 
 const coreGradientId = useId()
+const clipId = useId()
+
+const APP_RADIUS = 28
+const CHANNEL_RADIUS = 19
+/** Duração de uma volta. É a mesma em todas as órbitas, para as logos nunca se encontrarem */
+const LAP_SECONDS = 24
 
 // Órbita: elipse centrada em 0,0 e girada; a menor largura passa por fora do núcleo
 const RX = 235
@@ -18,22 +24,46 @@ function orbitPath(angle: number) {
   return `M ${x} ${y} A ${RX} ${RY} ${angle} 0 1 ${-x} ${-y} A ${RX} ${RY} ${angle} 0 1 ${x} ${y} Z`
 }
 
-// `start` é onde cada bolinha começa na órbita, em %; as que têm ícone são maiores
+// `start` é onde cada logo começa na órbita, em %. Os valores foram calculados para nenhuma encostar
+// na outra durante a volta: ao trocar uma logo, mantenha o `start`
+// BASE_URL para funcionar no GitHub Pages, onde o site fica numa subpasta
+const app = (name: string, start: number) => ({
+  logo: `${import.meta.env.BASE_URL}${name}-logo.png`,
+  radius: APP_RADIUS,
+  start,
+})
+const channel = (name: string, start: number) => ({
+  logo: `${import.meta.env.BASE_URL}channels/${name}.png`,
+  radius: CHANNEL_RADIUS,
+  start,
+})
 const orbits = [
   {
     path: orbitPath(0),
-    seconds: 16,
-    electrons: [{ start: 50, icon: 'lucide:tv' }, { start: 12 }, { start: 72 }],
+    electrons: [
+      app('ittv', 30),
+      channel('cnn-brasil', 53),
+      channel('discovery-kids', 75),
+      channel('espn', 98),
+    ],
   },
   {
     path: orbitPath(60),
-    seconds: 20,
-    electrons: [{ start: 2, icon: 'lucide:clapperboard' }, { start: 35 }, { start: 64 }],
+    electrons: [
+      app('hbo-max', 69),
+      channel('sbt', 91),
+      channel('tnt', 26),
+      channel('cartoon-network', 48),
+    ],
   },
   {
     path: orbitPath(120),
-    seconds: 24,
-    electrons: [{ start: 48, icon: 'lucide:wifi' }, { start: 18 }, { start: 80 }],
+    electrons: [
+      app('watch', 85),
+      channel('band', 9),
+      channel('tv-cultura', 31),
+      channel('canal-gov', 64),
+    ],
   },
 ]
 </script>
@@ -57,6 +87,9 @@ const orbits = [
         <stop offset="55%" stop-color="#3d070c" stop-opacity="0.5" />
         <stop offset="100%" stop-color="#e7000b" stop-opacity="0.6" />
       </radialGradient>
+      <clipPath :id="clipId" clipPathUnits="objectBoundingBox">
+        <circle cx="0.5" cy="0.5" r="0.5" />
+      </clipPath>
     </defs>
     <circle r="96" fill="none" stroke="#e7000b" stroke-opacity="0.25" stroke-width="12" />
     <circle r="88" :fill="`url(#${coreGradientId})`" stroke="#e7000b" stroke-width="4" />
@@ -66,19 +99,23 @@ const orbits = [
     <template v-for="orbit in orbits" :key="orbit.path">
       <g
         v-for="electron in orbit.electrons"
-        :key="electron.start"
+        :key="electron.logo"
         class="electron"
         :style="{
           offsetPath: `path('${orbit.path}')`,
           '--start': `${electron.start}%`,
-          animationDuration: `${orbit.seconds}s`,
+          animationDuration: `${LAP_SECONDS}s`,
         }"
       >
-        <template v-if="electron.icon">
-          <circle r="25" fill="white" stroke="#e7000b" stroke-width="4" />
-          <Icon :icon="electron.icon" x="-13" y="-13" width="26" height="26" class="text-red-600" />
-        </template>
-        <circle v-else r="9" fill="#e7000b" stroke="white" stroke-width="3" />
+        <image
+          :href="electron.logo"
+          :x="-electron.radius"
+          :y="-electron.radius"
+          :width="electron.radius * 2"
+          :height="electron.radius * 2"
+          :clip-path="`url(#${clipId})`"
+        />
+        <circle :r="electron.radius" fill="none" stroke="white" stroke-width="3" />
       </g>
     </template>
   </svg>
@@ -91,7 +128,7 @@ const orbits = [
   animation: orbit linear infinite;
 }
 
-/* Uma volta completa, a partir de onde a bolinha começa */
+/* Uma volta completa, a partir de onde a logo começa */
 @keyframes orbit {
   from {
     offset-distance: var(--start);

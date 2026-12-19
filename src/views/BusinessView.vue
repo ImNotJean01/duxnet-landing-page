@@ -1629,13 +1629,13 @@ onUnmounted(() => {
               Página residencial
             </RouterLink>
             <RouterLink
-              to="/common-questions"
+              to="/perguntas-frequentes"
               class="text-[#b8b8c0] transition-colors hover:text-white"
             >
               Perguntas frequentes
             </RouterLink>
             <RouterLink
-              to="/documents"
+              to="/documentos"
               class="text-[#b8b8c0] transition-colors hover:text-white"
             >
               Documentos

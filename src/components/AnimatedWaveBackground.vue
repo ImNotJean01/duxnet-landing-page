@@ -5,7 +5,11 @@ import { waveAt, waveOutline, type WaveSpec, type WaveTone } from '@/utils/waves
 
 // Versão animada do WaveBackground: as fitas cinza ondulam devagar.
 // Fica atrás do conteúdo: o elemento pai precisa de `relative isolate overflow-hidden`.
-const props = defineProps<{ waves: WaveSpec[] }>()
+// `stackedWaves` são fitas a mais, só para telas estreitas (antes do breakpoint `tablet`).
+const props = defineProps<{ waves: WaveSpec[]; stackedWaves?: WaveSpec[] }>()
+
+// O mesmo valor de `--breakpoint-tablet` (index.css)
+const STACKED_QUERY = '(width < 44rem)'
 
 // O mesmo viewBox e os mesmos degradês do WaveBackground (cores do index.css)
 const VIEW_WIDTH = 1440
@@ -51,6 +55,7 @@ function readColors() {
 }
 
 const canvas = ref<HTMLCanvasElement | null>(null)
+let activeWaves: WaveSpec[] = []
 let width = 0
 let height = 0
 let time = 0
@@ -63,6 +68,8 @@ let visibilityObserver: IntersectionObserver | null = null
 
 function resize() {
   if (!canvas.value) return
+  const stacked = window.matchMedia(STACKED_QUERY).matches
+  activeWaves = stacked ? [...(props.stackedWaves ?? []), ...props.waves] : props.waves
   width = canvas.value.clientWidth
   height = canvas.value.clientHeight
   canvas.value.width = Math.round(width * WAVE_RESOLUTION)
@@ -81,7 +88,7 @@ function draw() {
   const offsetX = (ctx.canvas.width - VIEW_WIDTH * scale) / 2
   const offsetY = (ctx.canvas.height - VIEW_HEIGHT * scale) / 2
 
-  for (const wave of props.waves) {
+  for (const wave of activeWaves) {
     const outline = waveOutline(waveAt(wave, time))
     let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity]
     ctx.setTransform(scale, 0, 0, scale, offsetX, offsetY)

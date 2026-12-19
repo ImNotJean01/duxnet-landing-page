@@ -41,7 +41,7 @@ function mapsLink(store: Store) {
 
 <template>
   <section
-    id="where-we-are"
+    id="onde-atuamos"
     class="scroll-mt-16 border-t border-neutral-200 bg-page-alt px-5 py-14 sm:px-10 sm:py-16"
   >
     <div class="mx-auto flex max-w-6xl flex-col gap-8">

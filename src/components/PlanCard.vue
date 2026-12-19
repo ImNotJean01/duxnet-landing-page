@@ -2,6 +2,7 @@
 import { Icon } from '@iconify/vue'
 import { computed, onUnmounted, ref } from 'vue'
 import Button from '@/components/Button.vue'
+import PlanBackdrop from '@/components/PlanBackdrop.vue'
 import RedBackdrop from '@/components/RedBackdrop.vue'
 import { whatsappLink } from '@/utils/whatsapp'
 
@@ -61,7 +62,8 @@ onUnmounted(() => cancelAnimationFrame(frame))
 </script>
 
 <template>
-  <!-- O plano em destaque é o card inteiro em vermelho; os outros são brancos -->
+  <!-- O plano em destaque é o card inteiro em vermelho; os outros são claros, com o mesmo desenho
+       de fundo em cinza -->
   <div
     @pointerenter="startLoading"
     @pointerleave="finishLoading"
@@ -69,7 +71,7 @@ onUnmounted(() => cancelAnimationFrame(frame))
     :class="
       plan.featured
         ? 'border-red-600 text-white shadow-2xl shadow-red-950/25'
-        : 'border-neutral-200 bg-surface text-neutral-900 shadow-lg shadow-red-900/5 hover:border-red-500 hover:shadow-xl hover:shadow-red-900/10'
+        : 'border-neutral-300 bg-surface text-neutral-900 shadow-xl shadow-black/8 hover:border-red-500 hover:shadow-xl hover:shadow-red-900/10'
     "
   >
     <!-- Barrinha de carregamento na borda de cima, cortada pelos cantos arredondados do card -->
@@ -98,6 +100,7 @@ onUnmounted(() => cancelAnimationFrame(frame))
         Recomendado
       </span>
     </template>
+    <PlanBackdrop v-else />
 
     <span class="font-semibold" :class="plan.featured ? 'text-white' : 'text-red-600'">
       {{ plan.name }}

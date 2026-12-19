@@ -64,8 +64,8 @@ interface Ripple {
   strength: number
 }
 
-const SIGNAL_COUNT = 14
-const RIPPLE_SPEED = 9
+const SIGNAL_COUNT = 11
+const RIPPLE_SPEED = 8
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 // A parte parada do mapa, desenhada uma vez só por tamanho de tela
@@ -120,20 +120,38 @@ function findPath(from: number, to: number): number[] {
   return path
 }
 
+const isHub = (index: number) => cells[index]!.kind === '#'
+
+/**
+ * A região da Duxnet é ponta de caminho, nunca passagem: o sinal sai da borda dela (sem andar
+ * por dentro) e termina no primeiro quadradinho dela em que encosta
+ */
+function stopAtRegion(path: number[]): number[] {
+  let start = 0
+  while (start + 1 < path.length && isHub(path[start]!) && isHub(path[start + 1]!)) start++
+  const end = path.findIndex((cell, i) => i > start && isHub(cell))
+  return path.slice(start, end === -1 ? undefined : end + 1)
+}
+
 function createSignal(): Signal {
-  const anywhere = () => Math.floor(Math.random() * cells.length)
+  const outside = () => {
+    let cell: number
+    do cell = Math.floor(Math.random() * cells.length)
+    while (isHub(cell))
+    return cell
+  }
   const kind = Math.random()
   const [from, to] =
     kind < 0.55
-      ? [pick(hubs), anywhere()]
+      ? [pick(hubs), outside()]
       : kind < 0.85
-        ? [anywhere(), pick(hubs)]
-        : [anywhere(), anywhere()]
+        ? [outside(), pick(hubs)]
+        : [outside(), outside()]
   // Começa "atrasado", para os sinais não saírem todos juntos
   return {
-    path: findPath(from, to),
+    path: stopAtRegion(findPath(from, to)),
     progress: -Math.random() * 25,
-    speed: 16 + Math.random() * 16,
+    speed: 13 + Math.random() * 10,
   }
 }
 
@@ -195,7 +213,7 @@ function update(seconds: number) {
 
   // A região da Duxnet pulsa de tempos em tempos
   if (time >= nextPulse) {
-    nextPulse = time + 2.6
+    nextPulse = time + 3
     ripples.push({
       column: hubColumn - 0.5,
       row: hubRow - 0.5,
@@ -241,7 +259,7 @@ function draw() {
     square(ctx, cell, 0.66 + warmth * 0.2)
   })
   ctx.globalAlpha = 1
-  for (const hub of hubs) square(ctx, cells[hub]!, 0.92)
+  for (const hub of hubs) square(ctx, cells[hub]!, 0.66)
 }
 
 function tick(timestamp: number) {
@@ -303,8 +321,13 @@ onUnmounted(() => {
         top: `${(LABEL.row / ROWS) * 100}%`,
       }"
     >
-      <span class="text-sm font-semibold text-neutral-900 sm:text-lg">Cacoal e região</span>
-      <span class="text-xs text-neutral-500 sm:text-sm">Rondônia e Mato Grosso</span>
+      <span class="text-sm font-semibold text-neutral-900 sm:text-lg tablet:text-sm lg:text-lg"
+        >Cacoal e região</span
+      >
+      <span
+        class="text-xs text-neutral-500 sm:text-sm tablet:max-w-24 tablet:text-xs lg:max-w-none lg:text-sm"
+        >Rondônia e Mato Grosso</span
+      >
     </div>
   </div>
 </template>

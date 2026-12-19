@@ -35,7 +35,7 @@ const ribbons = spreadWaves(6, 900, 11).map(wavePath)
 <template>
   <!-- Aplicativo Duxnet: seção própria, com o painel vermelho encostado na lateral da tela -->
   <section
-    id="our-app"
+    id="nosso-app"
     class="grid scroll-mt-16 border-t border-neutral-200 bg-surface md:grid-cols-[2fr_3fr] lg:min-h-[calc(100dvh-4rem)]"
   >
     <!-- Painel vermelho com o celular; em telas pequenas vem depois do texto -->

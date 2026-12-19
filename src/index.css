@@ -8,14 +8,21 @@
   --color-page-alt: #ededee;
   --color-page-hover: #e4e4e7;
   --color-surface: #ffffff;
+
+  /* Tablet em pé (iPad mini tem 744px), entre `sm` e `md`: `tablet:` */
+  --breakpoint-tablet: 44rem;
+
+  /* A partir daqui o header mostra os links em vez do botão de menu (entre `lg` e `xl`, para valer
+     também em notebooks com zoom ou escala de 125%): `desktop:` */
+  --breakpoint-desktop: 68rem;
 }
 
 /* Cores dos desenhos: fitas do fundo e mapa do Brasil */
 :root {
   color-scheme: light;
   --wave-light: #f9f9fa;
-  --wave-mid: #ededef;
-  --wave-low: #e6e6e9;
+  --wave-mid: #e2e2e6;
+  --wave-low: #d3d3d9;
   --map-square: #c9c9cf;
   --map-region: #8f8f98;
 }
@@ -55,7 +62,7 @@ body {
   background: var(--color-page);
 }
 
-/* Links do header (#what-we-offer etc.) rolam suavemente, exceto para quem prefere menos movimento */
+/* Links do header (#planos etc.) rolam suavemente, exceto para quem prefere menos movimento */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;

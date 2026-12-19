@@ -41,7 +41,6 @@ src/
 ├── views/HomeView.vue          # Página: header, seções e footer
 ├── components/
 │   ├── HeroSection.vue         # Hero com o mapa do Brasil
-│   ├── HeroSectionBackup.vue   # Backup da hero com os cards e o fundo parado (fora de uso)
 │   ├── WhatWeOfferSection.vue  # Planos (urbano, rural, empresas, Duxmóvel)
 │   ├── BusinessSolutions.vue   # Aba Empresas: ponto eletrônico, telefonia e planos, em faixas
 │   ├── AppBanner.vue           # Seção do aplicativo Duxnet
@@ -51,7 +50,9 @@ src/
 │   ├── AboutSection.vue        # Missão, visão, valores e atendimento
 │   ├── SiteFooter.vue          # Footer com direitos e créditos
 │   ├── PlanCard.vue            # Card de plano
+│   ├── PlanBackdrop.vue        # Fundo dos cards de plano não recomendados
 │   ├── StreamingBanner.vue     # ITTV e Watch + HBO Max
+│   ├── SkeeloBanner.vue        # Skeelo, o aplicativo de livros
 │   ├── DuxnetAtom.vue          # Logo da Duxnet como núcleo de um átomo
 │   ├── SiteLogo.vue            # Logo do header e do rodapé (vira texto se a imagem falhar)
 │   ├── ThemeToggle.vue         # Botão de modo claro/escuro
@@ -77,3 +78,16 @@ pnpm lint      # oxlint + ESLint
 ```
 
 Requer Node.js `^22.18.0` ou `>=24.12.0`.
+
+### Com Docker
+
+Só precisa do [Docker](https://docs.docker.com/get-docker/) com o Compose; não é preciso instalar Node.js nem pnpm.
+
+```sh
+docker compose up --build       # site de produção em http://localhost:8080
+docker compose up --build dev   # desenvolvimento em http://localhost:5173, com recarga automática
+docker compose down             # para o site de produção
+```
+
+Para usar outra porta: `PORT=3000 docker compose up --build` (ou `DEV_PORT`, no desenvolvimento).
+
