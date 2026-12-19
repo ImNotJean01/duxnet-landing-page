@@ -16,7 +16,7 @@ withDefaults(
     :href="href"
     target="_blank"
     rel="noopener noreferrer"
-    aria-label="Made by Jean (@ImNotJean01 no GitHub)"
+    aria-label="Crafted by Jean (@ImNotJean01 no GitHub)"
     class="jean-badge group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors"
     :class="
       variant === 'dark'
@@ -107,7 +107,7 @@ withDefaults(
     </span>
 
     <span>
-      Made by
+      Crafted by
       <span
         class="font-semibold transition-colors"
         :class="
