@@ -4,9 +4,8 @@ Landing page institucional da **Duxnet** (fibra óptica urbana e rural, telefoni
 
 ## 🔗 Links Publicados (GitHub Pages)
 
-- **Publicação original (por Pedro Pereira):** https://pedropereiran.github.io/duxnet-landing-page/
-- **Este fork — Página principal:** https://imnotjean01.github.io/duxnet-landing-page/
-- **Este fork — Duxnet Corporate (`/empresas`):** https://imnotjean01.github.io/duxnet-landing-page/empresas
+- **Página principal (original por Pedro Pereira):** https://pedropereiran.github.io/duxnet-landing-page/
+- **Duxnet Corporate (`/empresas` — por Jean):** https://imnotjean01.github.io/duxnet-landing-page/empresas
 
 ## 👥 Autoria e Créditos
 
