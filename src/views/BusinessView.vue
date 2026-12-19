@@ -2,11 +2,14 @@
 import { Icon } from '@iconify/vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import JeanSignatureBadge from '@/components/JeanSignatureBadge.vue'
 import SectionProgressRail, { type RailSection } from '@/components/SectionProgressRail.vue'
 import { CLIENT_AREA_URL } from '@/utils/links'
 import { vReveal } from '@/utils/reveal'
 import { seededRandom } from '@/utils/waves'
 import { whatsappLink } from '@/utils/whatsapp'
+
+const currentYear = new Date().getFullYear()
 
 type ScenarioKey = 'varejo' | 'escritorio' | 'agro' | 'eventos'
 type ArteryKey = 'pdv' | 'secullum' | 'voz' | 'mesh' | 'visitantes' | 'eventos'
@@ -1597,71 +1600,80 @@ onUnmounted(() => {
 
         <!-- Rodapé Executivo Integrado -->
         <footer
-          class="flex flex-col gap-6 border-t border-[#262630] pt-8 text-xs text-[#a1a1aa] lg:flex-row lg:items-center lg:justify-between"
+          class="flex flex-col gap-6 border-t border-[#262630] pt-8 text-xs text-[#a1a1aa]"
         >
-          <div class="flex flex-wrap items-center gap-5">
-            <RouterLink to="/" aria-label="Voltar para a página principal da Duxnet">
-              <span v-if="logoFailed" class="text-lg font-bold text-white">
-                dux<span class="text-[#ff2a33]">net</span>
-              </span>
-              <img
-                v-else
-                :src="darkLogoSrc"
-                alt="Duxnet"
-                class="h-7 w-auto"
-                @error="logoFailed = true"
-              />
-            </RouterLink>
-            <div
-              class="flex flex-wrap gap-x-5 gap-y-1 border-l border-[#262630] pl-5 text-[#a1a1aa]"
-            >
-              <span>DUX TELECOM LTDA</span>
-              <span>CNPJ 09.443.451/0001-78</span>
-              <span>Rondônia e Mato Grosso desde 2008</span>
+          <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div class="flex flex-wrap items-center gap-5">
+              <RouterLink to="/" aria-label="Voltar para a página principal da Duxnet">
+                <span v-if="logoFailed" class="text-lg font-bold text-white">
+                  dux<span class="text-[#ff2a33]">net</span>
+                </span>
+                <img
+                  v-else
+                  :src="darkLogoSrc"
+                  alt="Duxnet"
+                  class="h-7 w-auto"
+                  @error="logoFailed = true"
+                />
+              </RouterLink>
+              <div
+                class="flex flex-wrap gap-x-5 gap-y-1 border-l border-[#262630] pl-5 text-[#a1a1aa]"
+              >
+                <span>DUX TELECOM LTDA</span>
+                <span>CNPJ 09.443.451/0001-78</span>
+                <span>Rondônia e Mato Grosso desde 2008</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-5 text-[0.8125rem] tabular-nums">
+              <RouterLink
+                to="/"
+                class="text-[#b8b8c0] transition-colors hover:text-white"
+              >
+                Página residencial
+              </RouterLink>
+              <RouterLink
+                to="/perguntas-frequentes"
+                class="text-[#b8b8c0] transition-colors hover:text-white"
+              >
+                Perguntas frequentes
+              </RouterLink>
+              <RouterLink
+                to="/documentos"
+                class="text-[#b8b8c0] transition-colors hover:text-white"
+              >
+                Documentos
+              </RouterLink>
+              <a
+                :href="CLIENT_AREA_URL"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-[#b8b8c0] transition-colors hover:text-white"
+              >
+                Área do cliente
+              </a>
+              <a
+                :href="whatsappLink('Olá! Vim pelo canal Duxnet Corporate.')"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold text-[#fafafa] underline decoration-[#383846] underline-offset-4 hover:decoration-[#ff2a33]"
+              >
+                (69) 3441-6060
+              </a>
+              <a
+                href="mailto:contato@duxnet.com.br"
+                class="font-semibold text-[#fafafa] underline decoration-[#383846] underline-offset-4 hover:decoration-[#ff2a33]"
+              >
+                contato@duxnet.com.br
+              </a>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-5 text-[0.8125rem] tabular-nums">
-            <RouterLink
-              to="/"
-              class="text-[#b8b8c0] transition-colors hover:text-white"
-            >
-              Página residencial
-            </RouterLink>
-            <RouterLink
-              to="/perguntas-frequentes"
-              class="text-[#b8b8c0] transition-colors hover:text-white"
-            >
-              Perguntas frequentes
-            </RouterLink>
-            <RouterLink
-              to="/documentos"
-              class="text-[#b8b8c0] transition-colors hover:text-white"
-            >
-              Documentos
-            </RouterLink>
-            <a
-              :href="CLIENT_AREA_URL"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-[#b8b8c0] transition-colors hover:text-white"
-            >
-              Área do cliente
-            </a>
-            <a
-              :href="whatsappLink('Olá! Vim pelo canal Duxnet Corporate.')"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="font-semibold text-[#fafafa] underline decoration-[#383846] underline-offset-4 hover:decoration-[#ff2a33]"
-            >
-              (69) 3441-6060
-            </a>
-            <a
-              href="mailto:contato@duxnet.com.br"
-              class="font-semibold text-[#fafafa] underline decoration-[#383846] underline-offset-4 hover:decoration-[#ff2a33]"
-            >
-              contato@duxnet.com.br
-            </a>
+          <div
+            class="flex flex-col items-center justify-between gap-3 border-t border-[#262630]/70 pt-5 sm:flex-row"
+          >
+            <span>© 2008–{{ currentYear }} Duxnet · Canal Executivo B2B</span>
+            <JeanSignatureBadge variant="dark" />
           </div>
         </footer>
       </div>

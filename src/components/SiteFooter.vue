@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
+import JeanSignatureBadge from '@/components/JeanSignatureBadge.vue'
 import SiteLogo from '@/components/SiteLogo.vue'
 import { whatsappLink } from '@/utils/whatsapp'
 
@@ -131,20 +132,24 @@ const portfolioUrl = 'https://pedropereiran.github.io/portfolio/'
             >Documentos</RouterLink
           >
         </p>
-        <a
-          :href="portfolioUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors hover:bg-page-hover hover:text-neutral-900"
-        >
-          <!-- O fundo cinza (zinc não muda com o tema) separa a cabeça preta do fundo escuro no modo dark -->
-          <span
-            class="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-300 transition-transform group-hover:-rotate-12"
+        <div class="flex flex-wrap items-center justify-center gap-1">
+          <a
+            :href="portfolioUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors hover:bg-page-hover hover:text-neutral-900"
           >
-            <img src="/pedro-logo.png" alt="" class="size-5 shrink-0" />
-          </span>
-          Made by <span class="font-semibold text-neutral-900">Pedro</span>
-        </a>
+            <!-- O fundo cinza (zinc não muda com o tema) separa a cabeça preta do fundo escuro no modo dark -->
+            <span
+              class="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-300 transition-transform group-hover:-rotate-12"
+            >
+              <img src="/pedro-logo.png" alt="" class="size-5 shrink-0" />
+            </span>
+            Made by <span class="font-semibold text-neutral-900">Pedro</span>
+          </a>
+          <span class="text-neutral-400 select-none" aria-hidden="true">·</span>
+          <JeanSignatureBadge />
+        </div>
       </div>
     </div>
   </footer>
