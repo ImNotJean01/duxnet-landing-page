@@ -25,11 +25,11 @@ const router = createRouter({
       meta: { title: 'Perguntas frequentes - Duxnet' },
     },
     {
-      // Página com todas as soluções para empresas. Sem o header: tem a barra lateral de seções
+      // Canal executivo Duxnet Corporate (B2B): atmosfera própria, cápsula flutuante e rodapé integrado
       name: 'business',
       path: '/empresas',
       component: () => import('@/views/BusinessView.vue'),
-      meta: { title: 'Para sua empresa - Duxnet', hideHeader: true },
+      meta: { title: 'Duxnet Corporate - Atendimento Executivo', hideHeader: true, hideFooter: true },
     },
     {
       // Qualquer endereço que não existe

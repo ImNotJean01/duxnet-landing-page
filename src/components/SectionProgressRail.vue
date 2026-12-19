@@ -97,7 +97,10 @@ onUnmounted(() => {
   >
     <div class="relative flex h-56 w-5 items-center justify-center" @mouseenter="showLabel">
       <!-- Trilho fino, preenchido até onde a página já rolou -->
-      <div class="relative h-full w-[2px] overflow-hidden rounded-full bg-neutral-300/70">
+      <div
+        class="relative h-full w-[2px] overflow-hidden rounded-full transition-colors duration-300"
+        :class="shownSection?.dark ? 'bg-white/20' : 'bg-neutral-300/70'"
+      >
         <div
           class="w-full rounded-full bg-red-600 transition-[height] duration-150 ease-out"
           :style="{ height: `${progress * 100}%` }"

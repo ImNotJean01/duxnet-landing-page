@@ -1,699 +1,1833 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
-import { computed, ref } from 'vue'
-import AnimatedWaveBackground from '@/components/AnimatedWaveBackground.vue'
-import BusinessSolutions from '@/components/BusinessSolutions.vue'
-import Button from '@/components/Button.vue'
-import FaqAccordion from '@/components/FaqAccordion.vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import SectionProgressRail, { type RailSection } from '@/components/SectionProgressRail.vue'
-import SiteLogo from '@/components/SiteLogo.vue'
-import ThemeToggle from '@/components/ThemeToggle.vue'
-import type { FaqItem } from '@/data/faq'
+import { CLIENT_AREA_URL } from '@/utils/links'
 import { vReveal } from '@/utils/reveal'
-import { spreadWaves } from '@/utils/waves'
+import { seededRandom } from '@/utils/waves'
 import { whatsappLink } from '@/utils/whatsapp'
 
-// Página "Para sua empresa" (/empresas): reúne todas as soluções B2B da Duxnet em um só lugar.
-// As seções neutras têm as fitas animadas no fundo; as faixas vermelhas ficam como estão.
+type ScenarioKey = 'varejo' | 'escritorio' | 'agro' | 'eventos'
+type ArteryKey = 'pdv' | 'secullum' | 'voz' | 'mesh' | 'visitantes' | 'eventos'
+type TopologyNodeKey = Exclude<ArteryKey, 'eventos'>
+type AttendanceMode = 'whatsapp' | 'visita' | 'email'
 
-// Uma semente diferente por seção, para as fitas não ficarem iguais umas às outras
-const heroWaves = spreadWaves(7, 900, 21)
-const overviewWaves = spreadWaves(6, 900, 22)
-const infraWaves = spreadWaves(6, 900, 23)
-const builderWaves = spreadWaves(7, 900, 24)
-const faqWaves = spreadWaves(6, 900, 25)
+interface ScenarioSpec {
+  key: ScenarioKey
+  pillLabel: string
+  badge: string
+  title: string
+  description: string
+  modules: string[]
+  arteries: ArteryKey[]
+  lift: number
+}
 
-// Setores mostrados na barra lateral (na ordem da página)
+interface TopologyNodeSpec {
+  key: TopologyNodeKey
+  shortLabel: string
+  tag: string
+  title: string
+  description: string
+  deliverables: [string, string]
+  y: number
+  branchPath: string
+}
+
+interface RegionSpec {
+  city: string
+  shortLabel: string
+  base: string
+}
+
+interface SizeTierSpec {
+  id: string
+  label: string
+  architecture: string
+}
+
+const route = useRoute()
+const darkLogoSrc = `${import.meta.env.BASE_URL}duxnet-dark.png`
+const logoFailed = ref(false)
+const mobileNavOpen = ref(false)
+
 const railSections: RailSection[] = [
-  { id: 'business-hero', label: 'Início' },
-  { id: 'business-overview', label: 'Soluções' },
-  { id: 'time-clock', label: 'Ponto + Secullum', dark: true },
-  { id: 'telephony', label: 'Telefonia' },
-  { id: 'business-plans', label: 'Planos Fibra' },
-  { id: 'business-infra', label: 'Engenharia de rede' },
-  { id: 'business-builder', label: 'Montar proposta' },
-  { id: 'business-faq', label: 'Dúvidas' },
+  { id: 'palco', label: 'Cenários', dark: true },
+  { id: 'topologia', label: 'Topologia viva', dark: true },
+  { id: 'concierge', label: 'Mesa concierge', dark: true },
+  { id: 'continuidade', label: 'Operação 7 dias', dark: true },
 ]
 
-// Hero
-const heroHighlights = [
-  { value: 'Prioritário', label: 'suporte 7 dias/sem' },
-  { value: 'Tudo junto', label: 'internet, voz e RH' },
-  { value: 'RO e MT', label: 'equipe técnica local' },
-]
-
-const ecosystem = [
-  { icon: 'lucide:wifi', title: 'Fibra até 880 Mega', text: 'Wi-Fi 6 e suporte premium' },
-  { icon: 'lucide:fingerprint', title: 'Ponto + Secullum RH', text: 'Marcações automáticas' },
-  { icon: 'lucide:router', title: 'RB / MikroTik', text: 'Firewall e divisão de banda' },
-  { icon: 'lucide:phone-call', title: 'Telefonia e Ramais', text: 'Voz corporativa integrada' },
-]
-
-// Panorama das 5 soluções
-const overview = [
+const scenarios: ScenarioSpec[] = [
   {
-    icon: 'lucide:wifi',
-    tag: 'A partir de R$ 280',
-    title: 'Fibra Empresarial',
-    text: '440, 660 e 880 Mega com Wi-Fi 6 e suporte prioritário.',
-    hash: '#business-plans',
+    key: 'varejo',
+    pillLabel: 'Comércio e supermercados',
+    badge: 'Prioridade de caixa e TEF',
+    title: 'Comércio, atacado e supermercados',
+    description:
+      'Isolamos PDVs, emissão de notas e câmeras em uma via blindada na RouterBoard, para que o Wi-Fi aberto aos clientes nunca atrase uma venda no horário de pico.',
+    modules: ['Link Fibra Prioritário', 'RB MikroTik com fila de PDV', 'Ponto Secullum RH'],
+    arteries: ['pdv', 'secullum', 'visitantes'],
+    lift: 0,
   },
   {
-    icon: 'lucide:fingerprint',
-    tag: 'Secullum RH',
-    title: 'Ponto Eletrônico',
-    text: 'Marcações direto no Secullum RH, com instalação e consultoria.',
-    hash: '#time-clock',
+    key: 'escritorio',
+    pillLabel: 'Escritórios e clínicas',
+    badge: 'Nuvem, voz e folha unificadas',
+    title: 'Escritórios contábeis, clínicas e agências',
+    description:
+      'Videoconferências, sistemas em nuvem, ramais entre salas e relógio de ponto integrado ao Secullum RH atendidos por uma única equipe técnica.',
+    modules: ['Link Fibra Prioritário', 'Ponto Secullum RH', 'Voz fixa e ramais'],
+    arteries: ['pdv', 'secullum', 'voz'],
+    lift: -34,
   },
   {
-    icon: 'lucide:phone-call',
-    tag: 'Atendimento único',
-    title: 'Telefonia & Ramais',
-    text: 'Linhas fixas e ramais com a mesma empresa da internet.',
-    hash: '#telephony',
+    key: 'agro',
+    pillLabel: 'Agronegócio e galpões',
+    badge: 'Operação urbana e rural RO/MT',
+    title: 'Agronegócio, agroindústrias e galpões',
+    description:
+      'Levamos conectividade por fibra ou rádio corporativo até a propriedade e iluminamos escritório, balança, barracão e CFTV com malha Mesh contínua.',
+    modules: ['Fibra ou Rádio Corporativo', 'Malha Mesh de pátio e CFTV', 'Ponto Secullum RH'],
+    arteries: ['pdv', 'mesh', 'secullum'],
+    lift: 32,
   },
   {
-    icon: 'lucide:router',
-    tag: 'Rede profissional',
-    title: 'RB / MikroTik & Wi-Fi',
-    text: 'Controle de banda por setor, firewall, Mesh e Access Points.',
-    hash: '#business-infra',
-  },
-  {
-    icon: 'lucide:party-popper',
-    tag: 'Sob demanda',
-    title: 'Internet para Eventos',
-    text: 'Estrutura temporária para feiras, palestras e transmissões.',
-    hash: '#infra-events',
+    key: 'eventos',
+    pillLabel: 'Eventos e transmissões',
+    badge: 'Implantação temporária assistida',
+    title: 'Feiras, leilões, convenções e transmissões',
+    description:
+      'Montamos estrutura dedicada temporária para credenciamento, maquininhas, imprensa e live streaming, com acompanhamento técnico durante o evento.',
+    modules: ['Link Dedicado de Evento', 'Malha Wi-Fi de alta densidade', 'Acompanhamento técnico'],
+    arteries: ['eventos', 'mesh', 'visitantes'],
+    lift: -18,
   },
 ]
 
-// Engenharia de rede
-const infra = [
+const topologyNodes: TopologyNodeSpec[] = [
   {
-    id: 'infra-mikrotik',
-    icon: 'lucide:router',
-    title: 'RB / MikroTik configurada',
-    text: 'Um roteador profissional no comando da rede da empresa, configurado pela nossa equipe.',
-    items: [
-      'Divisão de banda por setor ou equipamento',
-      'Firewall e regras de acesso',
-      'Rede de visitantes separada da interna',
+    key: 'pdv',
+    shortLabel: 'Via blindada PDV e ERP',
+    tag: 'QoS + VLAN dedicada',
+    title: 'Via blindada para PDV, notas e ERP',
+    description:
+      'Configuramos reserva mínima de banda e prioridade de pacotes na RouterBoard para que sistemas financeiros, maquininhas e emissão fiscal respondam em milissegundos, mesmo com a rede cheia.',
+    deliverables: [
+      'Entregue configurado pela equipe técnica Duxnet',
+      'Monitoramento proativo e suporte 7 dias por semana',
     ],
+    y: 34,
+    branchPath: 'M 248 205 C 330 205, 348 56, 456 56',
   },
   {
-    id: 'infra-wifi',
-    icon: 'lucide:radio-tower',
-    title: 'Mesh e Access Points',
-    text: 'Wi-Fi forte em todos os ambientes: escritório, galpão, loja ou fazenda.',
-    items: [
-      'Projeto de cobertura para o seu espaço',
-      'Troca automática entre pontos de acesso',
-      'Sinal estável para caixas, câmeras e equipe',
+    key: 'secullum',
+    shortLabel: 'Ponto e Secullum RH',
+    tag: 'Implantação + consultoria local',
+    title: 'Ponto eletrônico direto no Secullum RH',
+    description:
+      'Instalamos o equipamento e sincronizamos as batidas direto na folha do Secullum RH, eliminando digitação manual e oferecendo suporte contínuo para dúvidas operacionais do seu RH.',
+    deliverables: [
+      'Instalação física e integração completa com o Secullum RH',
+      'Consultoria contínua para fechamento de jornada e banco de horas',
     ],
+    y: 108,
+    branchPath: 'M 248 205 C 338 205, 356 130, 456 130',
   },
   {
-    id: 'infra-events',
-    icon: 'lucide:party-popper',
-    title: 'Internet para eventos',
-    text: 'Estrutura temporária montada para o seu evento corporativo funcionar sem susto.',
-    items: [
-      'Feiras, palestras, shows e transmissões ao vivo',
-      'Montagem e acompanhamento técnico',
-      'Rede dimensionada para o público esperado',
+    key: 'voz',
+    shortLabel: 'Voz fixa e ramais IP',
+    tag: 'Mesmo contrato e suporte',
+    title: 'Telefonia fixa corporativa e ramais',
+    description:
+      'Linhas fixas e ramais internos para recepção, compras, financeiro e diretoria entregues sobre a mesma infraestrutura óptica da Duxnet.',
+    deliverables: [
+      'Internet e telefonia resolvidas em um único canal técnico',
+      'Dimensionamento de ramais conforme os setores da empresa',
     ],
+    y: 183,
+    branchPath: 'M 248 205 C 344 205, 372 205, 456 205',
+  },
+  {
+    key: 'mesh',
+    shortLabel: 'Malha Mesh e CFTV',
+    tag: 'Zero zona de sombra',
+    title: 'Malha Mesh corporativa e CFTV',
+    description:
+      'Mapeamento físico com Access Points gerenciados para roaming sem queda entre salas, andares, galpões logísticos, clínicas e sedes rurais.',
+    deliverables: [
+      'Estudo de cobertura para escritório, loja, pátio ou fazenda',
+      'Estabilidade contínua para coletores, câmeras IP e equipe móvel',
+    ],
+    y: 258,
+    branchPath: 'M 248 205 C 338 205, 356 280, 456 280',
+  },
+  {
+    key: 'visitantes',
+    shortLabel: 'Wi-Fi público isolado',
+    tag: 'Segurança de borda MikroTik',
+    title: 'Wi-Fi público isolado da rede interna',
+    description:
+      'Seus clientes e visitantes navegam com velocidade controlada sem enxergar servidores, pastas financeiras, câmeras ou impressoras da operação.',
+    deliverables: [
+      'Firewall ativo com separação lógica entre rede interna e externa',
+      'Limite inteligente de banda por visitante conectado',
+    ],
+    y: 332,
+    branchPath: 'M 248 205 C 330 205, 348 354, 456 354',
   },
 ]
 
-// Configurador
-const services = [
-  { id: 'fibra', label: 'Fibra Empresarial', icon: 'lucide:wifi' },
-  { id: 'ponto', label: 'Ponto Eletrônico (Secullum RH)', icon: 'lucide:fingerprint' },
-  { id: 'telefonia', label: 'Telefonia e Ramais', icon: 'lucide:phone-call' },
-  { id: 'mikrotik', label: 'RB / MikroTik', icon: 'lucide:router' },
-  { id: 'wifi', label: 'Wi-Fi Mesh / Access Points', icon: 'lucide:radio-tower' },
-  { id: 'eventos', label: 'Internet para Evento', icon: 'lucide:party-popper' },
+const arteryOptions: { key: ArteryKey; label: string }[] = [
+  { key: 'pdv', label: 'Via blindada PDV e ERP' },
+  { key: 'secullum', label: 'Ponto + Secullum RH' },
+  { key: 'voz', label: 'Voz fixa e ramais' },
+  { key: 'mesh', label: 'Malha Mesh e CFTV' },
+  { key: 'visitantes', label: 'Wi-Fi público isolado' },
+  { key: 'eventos', label: 'Link temporário p/ evento' },
 ]
 
-const teamSizes = [
-  { value: 'small', label: 'Até 10 pessoas', plan: 'Empresa 440', speed: '440 Mega' },
-  { value: 'medium', label: '11 a 30 pessoas', plan: 'Empresa 660', speed: '660 Mega' },
-  { value: 'large', label: 'Mais de 30 pessoas', plan: 'Empresa 880', speed: '880 Mega' },
+const regions: RegionSpec[] = [
+  {
+    city: 'Cacoal, RO',
+    shortLabel: 'Cacoal, RO',
+    base: 'Base Cacoal — Av. Belo Horizonte, 3781, Novo Cacoal',
+  },
+  {
+    city: 'Ministro Andreazza, RO',
+    shortLabel: 'M. Andreazza, RO',
+    base: 'Base M. Andreazza — Av. Pau Brasil, 5707, Centro',
+  },
+  {
+    city: 'Boa Vista do Pacarana, RO',
+    shortLabel: 'B. V. Pacarana, RO',
+    base: 'Base B. V. Pacarana — Av. Muiraquitã, 2234, Centro',
+  },
+  {
+    city: 'Rondolândia, MT',
+    shortLabel: 'Rondolândia, MT',
+    base: 'Base Rondolândia — Av. André Maggi, 338, Centro',
+  },
+  {
+    city: 'Nova Esperança, RO',
+    shortLabel: 'Nova Esperança, RO',
+    base: 'Atendimento técnico direto Duxnet em Nova Esperança, RO',
+  },
+  {
+    city: 'Zona rural / Agro',
+    shortLabel: 'Área rural / Agro',
+    base: 'Engenharia rural via fibra óptica ou rádio corporativo',
+  },
 ]
 
-const cities = [
-  'Cacoal – RO',
-  'Ministro Andreazza – RO',
-  'Boa Vista do Pacarana – RO',
-  'Nova Esperança – RO',
-  'Rondolândia – MT',
-  'Zona rural / outra região',
+const sizeTiers: SizeTierSpec[] = [
+  {
+    id: 'small',
+    label: 'Até 10 terminais',
+    architecture: 'Tronco Fibra 440 Mega + Wi-Fi 6 Corporativo',
+  },
+  {
+    id: 'medium',
+    label: '11 a 30 terminais',
+    architecture: 'Tronco Fibra 660 Mega + Wi-Fi 6 + Fila Prioritária',
+  },
+  {
+    id: 'large',
+    label: '30+ ou multiunidades',
+    architecture: 'Tronco Fibra 880 Mega / Projeto Dedicado',
+  },
 ]
 
-const selectedServices = ref<string[]>(['fibra'])
-const teamSize = ref('medium')
-const city = ref(cities[0]!)
-const company = ref('')
+const weekDays = [
+  { day: 'Segunda', hours: '08h às 20h', weekend: false },
+  { day: 'Terça', hours: '08h às 20h', weekend: false },
+  { day: 'Quarta', hours: '08h às 20h', weekend: false },
+  { day: 'Quinta', hours: '08h às 20h', weekend: false },
+  { day: 'Sexta', hours: '08h às 20h', weekend: false },
+  { day: 'Sábado', hours: '08h às 20h', weekend: false },
+  { day: 'Dom e feriados', hours: '08h às 18h', weekend: true },
+]
 
-function toggleService(id: string) {
-  const active = selectedServices.value.includes(id)
-  // Sempre fica pelo menos um serviço marcado
-  if (active && selectedServices.value.length > 1) {
-    selectedServices.value = selectedServices.value.filter((item) => item !== id)
-  } else if (!active) {
-    selectedServices.value = [...selectedServices.value, id]
+const activeScenarioKey = ref<ScenarioKey>('varejo')
+const activeNodeKey = ref<TopologyNodeKey>('pdv')
+const attendanceMode = ref<AttendanceMode>('whatsapp')
+const visitShift = ref('Manhã (08h às 12h)')
+const companyName = ref('')
+const contactPerson = ref('')
+const selectedRegion = ref<RegionSpec>(regions[0]!)
+const selectedSize = ref<SizeTierSpec>(sizeTiers[1]!)
+const selectedArteries = ref<ArteryKey[]>(['pdv', 'secullum'])
+const copiedScope = ref(false)
+
+const activeScenario = computed(
+  () => scenarios.find((item) => item.key === activeScenarioKey.value) ?? scenarios[0]!,
+)
+
+const activeTopologyNode = computed(
+  () => topologyNodes.find((item) => item.key === activeNodeKey.value) ?? topologyNodes[0]!,
+)
+
+const isActiveNodeIncluded = computed(() => selectedArteries.value.includes(activeNodeKey.value))
+
+const selectedArteryLabels = computed(() =>
+  arteryOptions
+    .filter((option) => selectedArteries.value.includes(option.key))
+    .map((option) => option.label),
+)
+
+const dossierDisplayCompany = computed(() => companyName.value.trim() || 'Sua operação empresarial')
+
+const formattedDossierText = computed(() => {
+  const company = companyName.value.trim()
+  const person = contactPerson.value.trim()
+  const who = company ? ` da empresa ${company}` : ''
+  const responsible = person ? ` (responsável: ${person})` : ''
+
+  const lines = [
+    `Olá! Vim pelo canal Duxnet Corporate e montei o dossiê técnico${who}${responsible}.`,
+    `• Localidade: ${selectedRegion.value.city} (${selectedRegion.value.base})`,
+    `• Porte operacional: ${selectedSize.value.label}`,
+    `• Arquitetura-base: ${selectedSize.value.architecture}`,
+    `• Artérias selecionadas: ${selectedArteryLabels.value.join(', ')}`,
+  ]
+
+  if (attendanceMode.value === 'visita') {
+    lines.push(
+      `• Solicitação: Agendar análise/visita técnica gratuita no período da ${visitShift.value}.`,
+    )
+  }
+
+  return lines.join('\n')
+})
+
+const dossierActionHref = computed(() => {
+  if (attendanceMode.value === 'email') {
+    const subject = `Dossiê Técnico B2B — ${companyName.value.trim() || 'Atendimento Duxnet Corporate'}`
+    return `mailto:contato@duxnet.com.br?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(formattedDossierText.value)}`
+  }
+  return whatsappLink(formattedDossierText.value)
+})
+
+const dossierActionLabel = computed(() => {
+  if (attendanceMode.value === 'visita') return 'Solicitar agendamento de visita técnica'
+  if (attendanceMode.value === 'email') return 'Abrir escopo formal no e-mail'
+  return 'Enviar dossiê para consultor no WhatsApp'
+})
+
+function scrollToId(id: string) {
+  mobileNavOpen.value = false
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' })
+}
+
+function selectScenario(spec: ScenarioSpec, jumpToConcierge = false) {
+  activeScenarioKey.value = spec.key
+  targetLift = spec.lift
+  selectedArteries.value = [...spec.arteries]
+  const firstTopo = spec.arteries.find((key): key is TopologyNodeKey => key !== 'eventos')
+  if (firstTopo) activeNodeKey.value = firstTopo
+  if (jumpToConcierge) scrollToId('concierge')
+}
+
+function toggleArtery(key: ArteryKey) {
+  const exists = selectedArteries.value.includes(key)
+  if (exists && selectedArteries.value.length <= 1) return
+  selectedArteries.value = exists
+    ? selectedArteries.value.filter((item) => item !== key)
+    : [...selectedArteries.value, key]
+}
+
+async function copyScopeToClipboard() {
+  try {
+    await navigator.clipboard.writeText(formattedDossierText.value)
+    copiedScope.value = true
+    setTimeout(() => {
+      copiedScope.value = false
+    }, 2400)
+  } catch {
+    copiedScope.value = false
   }
 }
 
-const selectedTeam = computed(
-  () => teamSizes.find((size) => size.value === teamSize.value) ?? teamSizes[1]!,
+function applyRouteHash(hash: string) {
+  if (!hash) return
+  const clean = hash.replace('#', '')
+  if (clean === 'secullum' || clean === 'time-clock') {
+    activeNodeKey.value = 'secullum'
+    if (!selectedArteries.value.includes('secullum')) {
+      selectedArteries.value = [...selectedArteries.value, 'secullum']
+    }
+    setTimeout(() => scrollToId('topologia'), 60)
+  } else if (clean === 'telephony' || clean === 'voz') {
+    activeNodeKey.value = 'voz'
+    if (!selectedArteries.value.includes('voz')) {
+      selectedArteries.value = [...selectedArteries.value, 'voz']
+    }
+    setTimeout(() => scrollToId('topologia'), 60)
+  } else if (clean === 'business-builder') {
+    setTimeout(() => scrollToId('concierge'), 60)
+  } else if (clean === 'business-plans') {
+    setTimeout(() => scrollToId('concierge'), 60)
+  }
+}
+
+watch(
+  () => route.hash,
+  (newHash) => applyRouteHash(newHash),
 )
 
-const selectedLabels = computed(() =>
-  services.filter((service) => selectedServices.value.includes(service.id)).map((s) => s.label),
-)
+/* ============================================================================
+   Motor gráfico 60fps: Feixe Vivo de 32 Fios de Fibra Óptica + Seda Obsidian
+   (Catmull-Rom centrípeta + mola amortecida de 2ª ordem OMEGA=4.9, ZETA=0.96)
+   ============================================================================ */
+const heroSectionRef = ref<HTMLElement | null>(null)
+const heroCanvasRef = ref<HTMLCanvasElement | null>(null)
+const topoSilkRef = ref<HTMLCanvasElement | null>(null)
+const conciergeSilkRef = ref<HTMLCanvasElement | null>(null)
 
-const proposalLink = computed(() => {
-  const name = company.value.trim()
-  const companyPart = name ? ` para a empresa ${name}` : ''
-  const message = [
-    `Olá! Vim pela página Para Empresas do site da Duxnet e gostaria de uma proposta${companyPart}.`,
-    `• Cidade/região: ${city.value}`,
-    `• Porte da equipe: ${selectedTeam.value.label}`,
-    `• Plano base sugerido: ${selectedTeam.value.plan} (${selectedTeam.value.speed})`,
-    `• Soluções desejadas: ${selectedLabels.value.join(', ')}`,
-  ].join('\n')
-  return whatsappLink(message)
+interface FiberStrand {
+  off: number
+  isCore: boolean
+  sway: number
+  freq: number
+  ph: number
+  col: string
+  hasPhoton: boolean
+  photonSpeed: number
+  photonOffset: number
+}
+
+interface SilkRibbon {
+  yBase: number
+  amp: number
+  phase: number
+  thick: number
+}
+
+interface SilkLayer {
+  canvas: HTMLCanvasElement
+  ribbons: SilkRibbon[]
+  w: number
+  h: number
+}
+
+const FIBER_PALETTE = [
+  '#6e080e',
+  '#a81019',
+  '#dc2028',
+  '#ff333d',
+  '#ff6166',
+  '#ff9b9b',
+  '#ffe2df',
+]
+
+const rndFiber = seededRandom(17)
+const strands: FiberStrand[] = Array.from({ length: 32 }, (_, st) => {
+  const off = (st / 31) * 2 - 1
+  const isCore = Math.abs(off) < 0.34
+  const colorIndex = isCore ? 5 + (st % 2) : Math.min(4, Math.floor((1 - Math.abs(off)) * 5))
+  return {
+    off,
+    isCore,
+    sway: rndFiber() < 0.22 ? 0.85 : 0.22,
+    freq: 0.005 + rndFiber() * 0.008,
+    ph: rndFiber() * Math.PI * 2,
+    col: FIBER_PALETTE[colorIndex]!,
+    hasPhoton: st % 5 === 0,
+    photonSpeed: 0.22 + (st % 4) * 0.07,
+    photonOffset: rndFiber(),
+  }
 })
 
-// Mini-FAQ empresarial
-const businessFaq: FaqItem[] = [
-  {
-    question: 'Como funciona o atendimento prioritário para empresas?',
-    answer: [
-      {
-        type: 'text',
-        text: 'Clientes dos planos empresariais têm preferência na fila do suporte técnico todos os dias da semana, inclusive domingos e feriados. Empresa não pode ficar parada.',
-      },
-    ],
-  },
-  {
-    question: 'A Duxnet também faz a implantação e o suporte do Secullum RH?',
-    answer: [
-      {
-        type: 'text',
-        text: 'Sim. Nossa equipe instala o ponto eletrônico, integra as marcações ao Secullum RH e continua com você depois:',
-      },
-      {
-        type: 'list',
-        items: [
-          'Instalação e configuração do equipamento',
-          'Integração das marcações com o Secullum RH',
-          'Consultoria e suporte sempre que surgir uma dúvida',
-        ],
-      },
-    ],
-  },
-  {
-    question: 'Vocês atendem empresas e fazendas na zona rural?',
-    answer: [
-      {
-        type: 'text',
-        text: 'Sim. Atendemos empresas, fazendas e operações rurais em Cacoal, Ministro Andreazza, Boa Vista do Pacarana, Nova Esperança, Rondolândia e região, com fibra ou internet via rádio conforme o local.',
-      },
-    ],
-  },
-  {
-    question: 'Como funciona a instalação gratuita mediante análise?',
-    answer: [
-      {
-        type: 'text',
-        text: 'Nossa equipe técnica avalia o endereço e a estrutura necessária para levar a internet até a sua empresa e, depois disso, confirma a viabilidade e o prazo da instalação.',
-      },
-      {
-        type: 'link',
-        label: 'Pedir uma análise',
-        icon: 'lucide:message-circle',
-        href: whatsappLink('Olá! Gostaria de uma análise de viabilidade para a minha empresa.'),
-      },
-    ],
-  },
-]
+let springX = 0
+let springY = 0
+let velX = 0
+let velY = 0
+let targetX = 0
+let targetY = 0
+let scenarioLift = 0
+let targetLift = 0
+let velLift = 0
+
+let rafId = 0
+let elapsed = 0
+let lastTs = 0
+let inViewport = true
+let reduceMotionQuery: MediaQueryList | null = null
+let resizeObserver: ResizeObserver | null = null
+let visibilityObserver: IntersectionObserver | null = null
+let silkLayers: SilkLayer[] = []
+
+function makeSilkRibbons(seed: number, count: number): SilkRibbon[] {
+  const rnd = seededRandom(seed)
+  return Array.from({ length: count }, (_, i) => ({
+    yBase: (i + 0.5) / count,
+    amp: 45 + rnd() * 55,
+    phase: rnd() * Math.PI * 2,
+    thick: 38 + rnd() * 34,
+  }))
+}
+
+function buildHeroCurve(W: number, H: number, sx: number, sy: number, lift: number) {
+  const pts: [number, number, number][] = [
+    [-60, H * 0.64 + lift * 0.4, 26],
+    [W * 0.22, H * 0.72 - lift * 0.5 + sy * 0.4, 32],
+    [W * 0.46 + sx * 0.5, H * 0.58 + sy * 0.7, 42],
+    [W * 0.57 + sx * 0.8, H * 0.27 + lift * 0.6 + sy * 0.6, 36],
+    [W * 0.79 + sx * 0.4, H * 0.16 - lift * 0.3, 46],
+    [W * 0.95, H * 0.43 + sy * 0.4, 38],
+    [W * 0.76, H * 0.73 - lift * 0.4, 34],
+    [W * 1.05, H * 0.84, 28],
+  ]
+
+  const first = pts[0]!
+  const second = pts[1]!
+  const last = pts[pts.length - 1]!
+  const prevLast = pts[pts.length - 2]!
+  const ext: [number, number, number][] = [
+    [2 * first[0] - second[0], 2 * first[1] - second[1], first[2]],
+    ...pts,
+    [2 * last[0] - prevLast[0], 2 * last[1] - prevLast[1], last[2]],
+  ]
+
+  const raw: [number, number, number][] = [first]
+  const knot = (a: [number, number, number], b: [number, number, number]) =>
+    Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1
+
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = ext[i]!
+    const p1 = ext[i + 1]!
+    const p2 = ext[i + 2]!
+    const p3 = ext[i + 3]!
+    const t1 = knot(p0, p1)
+    const t2 = t1 + knot(p1, p2)
+    const t3 = t2 + knot(p2, p3)
+    const steps = Math.max(4, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 8))
+
+    for (let s = 1; s <= steps; s++) {
+      const t = t1 + ((t2 - t1) * s) / steps
+      const at = (ax: 0 | 1) => {
+        const mix = (a: number, b: number, ta: number, tb: number) =>
+          ((tb - t) * a + (t - ta) * b) / (tb - ta)
+        const a1 = mix(p0[ax], p1[ax], 0, t1)
+        const a2 = mix(p1[ax], p2[ax], t1, t2)
+        const a3 = mix(p2[ax], p3[ax], t2, t3)
+        return mix(mix(a1, a2, 0, t2), mix(a2, a3, t1, t3), t1, t2)
+      }
+      const u = s / steps
+      raw.push([at(0), at(1), p1[2] + (p2[2] - p1[2]) * u * u * (3 - 2 * u)])
+    }
+  }
+
+  return raw.map((pt, idx) => {
+    const a = raw[Math.max(idx - 1, 0)]!
+    const b = raw[Math.min(idx + 1, raw.length - 1)]!
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+    return {
+      x: pt[0],
+      y: pt[1],
+      hw: pt[2],
+      nx: -(b[1] - a[1]) / len,
+      ny: (b[0] - a[0]) / len,
+    }
+  })
+}
+
+function drawHeroStage(time: number) {
+  const hc = heroCanvasRef.value
+  const hctx = hc?.getContext('2d')
+  if (!hc || !hctx || !hc.parentElement) return
+
+  const rect = hc.parentElement.getBoundingClientRect()
+  const W = Math.max(Math.round(rect.width), 360)
+  const H = Math.max(Math.round(rect.height), 540)
+  if (hc.width !== W || hc.height !== H) {
+    hc.width = W
+    hc.height = H
+  }
+
+  hctx.clearRect(0, 0, W, H)
+
+  // 1. Ondas de seda obsidian suaves
+  for (let rb = 0; rb < 5; rb++) {
+    const y0 = 85 + rb * 130 + Math.sin(time * 0.45 + rb) * 16
+    hctx.beginPath()
+    hctx.moveTo(-40, y0 + 100)
+    hctx.bezierCurveTo(W * 0.28, y0 - 65, W * 0.64, y0 + 135, W + 40, y0 - 35)
+    hctx.lineTo(W + 40, y0 + 20)
+    hctx.bezierCurveTo(W * 0.64, y0 + 190, W * 0.28, y0 - 10, -40, y0 + 150)
+    hctx.closePath()
+    const gW = hctx.createLinearGradient(0, y0 - 60, W, y0 + 160)
+    gW.addColorStop(0, '#0d0d12')
+    gW.addColorStop(0.5, '#1b1b23')
+    gW.addColorStop(1, '#121218')
+    hctx.globalAlpha = 0.65
+    hctx.fillStyle = gW
+    hctx.fill()
+  }
+  hctx.globalAlpha = 1
+
+  // 2. Feixe vivo de 32 fios de fibra óptica + pulsos fotônicos
+  const curve = buildHeroCurve(W, H, springX, springY, scenarioLift)
+  hctx.lineCap = 'round'
+  hctx.lineJoin = 'round'
+
+  for (const st of strands) {
+    hctx.beginPath()
+    for (let i = 0; i < curve.length; i++) {
+      const p = curve[i]!
+      const d = (st.off * 0.84 + Math.sin(i * st.freq * 6 + st.ph + time * 0.8) * st.sway) * p.hw
+      const px = p.x + p.nx * d
+      const py = p.y + p.ny * d
+      if (i === 0) hctx.moveTo(px, py)
+      else hctx.lineTo(px, py)
+    }
+    hctx.strokeStyle = st.col
+    hctx.globalAlpha = st.isCore ? 0.74 : 0.42
+    hctx.lineWidth = st.isCore ? 1.5 : 1.9
+    hctx.stroke()
+
+    if (st.hasPhoton && curve.length > 14) {
+      const prog = (time * st.photonSpeed + st.photonOffset) % 1
+      const idx = Math.floor(prog * (curve.length - 8))
+      hctx.beginPath()
+      for (let k = idx; k < idx + 7; k++) {
+        const pk = curve[k]!
+        const dk =
+          (st.off * 0.84 + Math.sin(k * st.freq * 6 + st.ph + time * 0.8) * st.sway) * pk.hw
+        const xk = pk.x + pk.nx * dk
+        const yk = pk.y + pk.ny * dk
+        if (k === idx) hctx.moveTo(xk, yk)
+        else hctx.lineTo(xk, yk)
+      }
+      hctx.strokeStyle = '#ffe5e2'
+      hctx.globalAlpha = 0.95
+      hctx.lineWidth = 2.6
+      hctx.stroke()
+    }
+  }
+  hctx.globalAlpha = 1
+}
+
+function drawSilkLayers(time: number) {
+  for (const layer of silkLayers) {
+    const parent = layer.canvas.parentElement
+    if (!parent) continue
+    const rect = parent.getBoundingClientRect()
+    const cw = Math.max(Math.round(rect.width), 360)
+    const ch = Math.max(Math.round(rect.height), 420)
+    if (cw !== layer.w || ch !== layer.h) {
+      layer.w = cw
+      layer.h = ch
+      layer.canvas.width = Math.round(cw * 0.45)
+      layer.canvas.height = Math.round(ch * 0.45)
+    }
+    const ctx = layer.canvas.getContext('2d')
+    if (!ctx) continue
+    const w = layer.canvas.width
+    const h = layer.canvas.height
+    ctx.clearRect(0, 0, w, h)
+
+    layer.ribbons.forEach((rb, idx) => {
+      const y = rb.yBase * h
+      const s1 = Math.sin(time * 0.55 + rb.phase) * (rb.amp * 0.45)
+      const s2 = Math.cos(time * 0.45 + rb.phase * 1.4) * (rb.amp * 0.45)
+      const th = rb.thick * 0.45
+      ctx.beginPath()
+      ctx.moveTo(-20, y + 36 + s1)
+      ctx.bezierCurveTo(w * 0.32, y - 50 + s2, w * 0.68, y + 60 - s1, w + 20, y - 32 + s2)
+      ctx.lineTo(w + 20, y - 32 + s2 + th)
+      ctx.bezierCurveTo(
+        w * 0.68,
+        y + 60 - s1 + th * 1.2,
+        w * 0.32,
+        y - 50 + s2 + th * 0.7,
+        -20,
+        y + 36 + s1 + th,
+      )
+      ctx.closePath()
+      const g = ctx.createLinearGradient(0, y - 48, w, y + 56)
+      g.addColorStop(0, idx % 2 ? '#0d0d12' : '#121218')
+      g.addColorStop(0.5, '#1b1b23')
+      g.addColorStop(1, '#0d0d12')
+      ctx.globalAlpha = 0.72
+      ctx.fillStyle = g
+      ctx.fill()
+    })
+    ctx.globalAlpha = 1
+  }
+}
+
+function tick(now: number) {
+  const dt = Math.min(Math.max((now - lastTs) / 1000, 0), 0.05)
+  lastTs = now
+  elapsed += dt
+
+  const OMEGA = 4.9
+  const ZETA = 0.96
+  const ax = -2 * ZETA * OMEGA * velX - OMEGA * OMEGA * (springX - targetX)
+  const ay = -2 * ZETA * OMEGA * velY - OMEGA * OMEGA * (springY - targetY)
+  const al = -2 * ZETA * OMEGA * velLift - OMEGA * OMEGA * (scenarioLift - targetLift)
+
+  velX += ax * dt
+  springX += velX * dt
+  velY += ay * dt
+  springY += velY * dt
+  velLift += al * dt
+  scenarioLift += velLift * dt
+
+  drawHeroStage(elapsed)
+  drawSilkLayers(elapsed)
+  rafId = requestAnimationFrame(tick)
+}
+
+function syncAnimationLoop() {
+  cancelAnimationFrame(rafId)
+  if (!inViewport || reduceMotionQuery?.matches) {
+    drawHeroStage(elapsed)
+    drawSilkLayers(elapsed)
+    return
+  }
+  lastTs = performance.now()
+  rafId = requestAnimationFrame(tick)
+}
+
+function onHeroPointerMove(event: PointerEvent) {
+  if (!heroSectionRef.value) return
+  const r = heroSectionRef.value.getBoundingClientRect()
+  targetX = ((event.clientX - r.left) / Math.max(r.width, 1) - 0.5) * 44
+  targetY = ((event.clientY - r.top) / Math.max(r.height, 1) - 0.5) * 36
+}
+
+function onHeroPointerLeave() {
+  targetX = 0
+  targetY = 0
+}
+
+onMounted(() => {
+  silkLayers = []
+  if (topoSilkRef.value) {
+    silkLayers.push({
+      canvas: topoSilkRef.value,
+      ribbons: makeSilkRibbons(31, 6),
+      w: 0,
+      h: 0,
+    })
+  }
+  if (conciergeSilkRef.value) {
+    silkLayers.push({
+      canvas: conciergeSilkRef.value,
+      ribbons: makeSilkRibbons(33, 7),
+      w: 0,
+      h: 0,
+    })
+  }
+
+  reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  reduceMotionQuery.addEventListener('change', syncAnimationLoop)
+
+  resizeObserver = new ResizeObserver(() => {
+    drawHeroStage(elapsed)
+    drawSilkLayers(elapsed)
+  })
+  if (heroSectionRef.value) resizeObserver.observe(heroSectionRef.value)
+
+  visibilityObserver = new IntersectionObserver(
+    (entries) => {
+      inViewport = entries.some((entry) => entry.isIntersecting)
+      syncAnimationLoop()
+    },
+    { threshold: 0.02 },
+  )
+  if (heroSectionRef.value) visibilityObserver.observe(heroSectionRef.value)
+  if (topoSilkRef.value?.parentElement) visibilityObserver.observe(topoSilkRef.value.parentElement)
+  if (conciergeSilkRef.value?.parentElement) {
+    visibilityObserver.observe(conciergeSilkRef.value.parentElement)
+  }
+
+  drawHeroStage(0)
+  drawSilkLayers(0)
+  syncAnimationLoop()
+  applyRouteHash(route.hash)
+})
+
+onUnmounted(() => {
+  cancelAnimationFrame(rafId)
+  reduceMotionQuery?.removeEventListener('change', syncAnimationLoop)
+  resizeObserver?.disconnect()
+  visibilityObserver?.disconnect()
+})
 </script>
 
 <template>
-  <main class="overflow-x-clip">
+  <main class="corp-world overflow-x-clip">
     <SectionProgressRail :sections="railSections" />
 
-    <!-- Hero corporativa -->
+    <!-- =====================================================================
+         PALCO 1: ABERTURA ORGÂNICA + FEIXE VIVO DE 32 FIOS DE FIBRA ÓPTICA
+         ===================================================================== -->
     <section
-      id="business-hero"
-      class="relative isolate flex min-h-dvh items-center overflow-hidden bg-page px-5 pt-24 pb-16 sm:px-10 sm:pt-28"
+      id="palco"
+      ref="heroSectionRef"
+      class="hero-stage relative isolate overflow-hidden pb-20 sm:pb-24"
+      @pointermove="onHeroPointerMove"
+      @pointerleave="onHeroPointerLeave"
     >
-      <AnimatedWaveBackground :waves="heroWaves" />
+      <canvas
+        ref="heroCanvasRef"
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 -z-10 size-full"
+      />
 
-      <!-- Sem o header nesta página: só o logo (volta para a home) e o tema -->
-      <div
-        class="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-4 sm:px-6 lg:px-10"
-      >
-        <RouterLink to="/" aria-label="Voltar para a página inicial">
-          <SiteLogo class="h-9 lg:h-10" />
-        </RouterLink>
-        <ThemeToggle />
-      </div>
-
-      <div class="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-[1.15fr_1fr]">
-        <div class="flex flex-col items-start gap-6">
-          <span
-            v-reveal
-            class="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-surface px-3.5 py-1.5 text-xs font-semibold tracking-wider text-red-600 uppercase"
-          >
-            <Icon icon="lucide:briefcase" class="size-4" />
-            Duxnet para sua empresa
-          </span>
-
-          <h1
-            v-reveal="90"
-            class="text-4xl leading-[1.08] font-bold tracking-tight text-neutral-900 sm:text-6xl"
-          >
-            Conectividade e tecnologia sob medida
-            <span class="text-red-600">para o seu negócio.</span>
-          </h1>
-
-          <p v-reveal="180" class="max-w-xl text-neutral-600 sm:text-lg">
-            Internet fibra empresarial, ponto eletrônico integrado ao Secullum RH, telefonia com
-            ramais e gestão de rede profissional, com a mesma equipe técnica em Rondônia e Mato
-            Grosso.
-          </p>
-
-          <div v-reveal="270" class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Button
-              href="#business-builder"
-              variant="red"
-              class="justify-center px-6 py-3 font-medium"
-            >
-              Montar solução ideal
-              <Icon icon="lucide:arrow-right" class="size-4" />
-            </Button>
-            <Button
-              href="#business-plans"
-              variant="light"
-              class="justify-center px-6 py-3 font-medium"
-            >
-              <Icon icon="lucide:wifi" class="size-4" />
-              Ver planos fibra
-            </Button>
-          </div>
-
-          <ul
-            v-reveal="360"
-            class="mt-2 grid w-full max-w-lg grid-cols-3 gap-3 border-t border-neutral-200 pt-5"
-          >
-            <li v-for="item in heroHighlights" :key="item.value">
-              <p class="text-sm font-bold text-red-600 sm:text-base">{{ item.value }}</p>
-              <p class="text-xs text-neutral-500 sm:text-sm">{{ item.label }}</p>
-            </li>
-          </ul>
-        </div>
-
-        <!-- Painel "Ecossistema Duxnet B2B" (escuro nos dois temas) -->
-        <div
-          v-reveal="180"
-          class="eco-panel relative overflow-hidden rounded-3xl border border-red-900/50 p-6 text-white shadow-2xl shadow-red-950/30 sm:p-7"
+      <!-- Cápsula Flutuante Duxnet Corporate -->
+      <div class="px-4 pt-4 sm:px-8 sm:pt-6">
+        <header
+          class="corp-capsule mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 rounded-full px-4 sm:h-[4.25rem] sm:px-6"
         >
-          <div class="flex items-center justify-between gap-3 border-b border-white/15 pb-4">
-            <div class="flex items-center gap-3">
-              <span class="icon-chip size-11 rounded-2xl">
-                <Icon icon="lucide:building-2" class="size-5" />
-              </span>
-              <div>
-                <p class="font-bold">Ecossistema Duxnet B2B</p>
-                <p class="text-xs text-white/75">Tudo gerenciado por uma única equipe</p>
-              </div>
-            </div>
-            <span
-              class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-medium text-emerald-300 ring-1 ring-emerald-400/30"
-            >
-              <span class="size-2 rounded-full bg-emerald-400"></span>
-              Online
-            </span>
-          </div>
-
-          <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            <div
-              v-for="item in ecosystem"
-              :key="item.title"
-              class="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/10 p-3.5 backdrop-blur-sm"
-            >
-              <Icon :icon="item.icon" class="mt-0.5 size-5 shrink-0 text-red-300" />
-              <div>
-                <p class="text-sm font-semibold">{{ item.title }}</p>
-                <p class="text-xs text-white/75">{{ item.text }}</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-4 rounded-2xl border border-white/15 bg-black/40 p-3.5">
-            <div class="flex items-center justify-between gap-3 text-xs text-white/80">
-              <span>Estabilidade para operação contínua</span>
-              <span class="font-semibold text-white">Caixa · Câmeras · Equipe</span>
-            </div>
-            <div class="mt-2 flex h-2 overflow-hidden rounded-full bg-white/15">
-              <span class="w-1/2 bg-red-500"></span>
-              <span class="w-[30%] bg-white/80"></span>
-              <span class="w-1/5 bg-red-300/80"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Panorama das 5 soluções integradas -->
-    <section
-      id="business-overview"
-      class="relative isolate overflow-hidden border-t border-neutral-200 bg-page px-5 py-16 sm:px-10 sm:py-24"
-    >
-      <AnimatedWaveBackground :waves="overviewWaves" />
-
-      <div class="mx-auto flex max-w-6xl flex-col gap-10">
-        <div class="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-          <span v-reveal class="text-sm font-semibold tracking-wider text-red-600 uppercase">
-            Soluções integradas
-          </span>
-          <h2 v-reveal="90" class="text-3xl font-bold tracking-tight text-neutral-900 sm:text-5xl">
-            Um único parceiro para toda a <span class="text-red-600">infraestrutura</span>
-          </h2>
-          <p v-reveal="180" class="text-neutral-600 sm:text-lg">
-            Clique em uma solução para ver os detalhes.
-          </p>
-        </div>
-
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <RouterLink
-            v-for="(item, index) in overview"
-            :key="item.title"
-            v-reveal="index * 70"
-            :to="{ hash: item.hash }"
-            class="group flex flex-col gap-3 rounded-3xl border border-neutral-200 bg-surface p-5 shadow-sm transition hover:-translate-y-1 hover:border-red-500 hover:shadow-xl hover:shadow-red-900/10 motion-reduce:hover:translate-y-0"
+            to="/"
+            class="inline-flex items-center gap-3.5 outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            aria-label="Voltar para a página inicial da Duxnet"
           >
-            <span class="icon-chip size-11 rounded-2xl">
-              <Icon :icon="item.icon" class="size-5" />
+            <span v-if="logoFailed" class="text-xl font-bold tracking-tight text-white">
+              dux<span class="text-[#ff2a33]">net</span>
             </span>
+            <img
+              v-else
+              :src="darkLogoSrc"
+              alt="Duxnet"
+              class="h-7 w-auto sm:h-8"
+              @error="logoFailed = true"
+            />
             <span
-              class="w-fit rounded-full bg-red-600/10 px-2.5 py-0.5 text-xs font-semibold text-red-600"
+              class="hidden border-l border-[#383846] pl-3.5 text-xs font-medium text-[#b8b8c0] sm:inline"
             >
-              {{ item.tag }}
-            </span>
-            <h3 class="font-bold text-neutral-900 transition-colors group-hover:text-red-600">
-              {{ item.title }}
-            </h3>
-            <p class="text-sm text-neutral-600">{{ item.text }}</p>
-            <span
-              class="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-medium text-red-600"
-            >
-              Ver detalhes
-              <Icon
-                icon="lucide:arrow-right"
-                class="size-4 transition-transform group-hover:translate-x-1"
-              />
+              Atendimento Executivo
             </span>
           </RouterLink>
+
+          <nav class="hidden items-center gap-7 text-sm font-medium text-[#b8b8c0] lg:flex">
+            <button
+              type="button"
+              class="cursor-pointer transition-colors hover:text-white"
+              @click="scrollToId('palco')"
+            >
+              Cenários
+            </button>
+            <button
+              type="button"
+              class="cursor-pointer transition-colors hover:text-white"
+              @click="scrollToId('topologia')"
+            >
+              Topologia viva
+            </button>
+            <button
+              type="button"
+              class="cursor-pointer transition-colors hover:text-white"
+              @click="scrollToId('concierge')"
+            >
+              Mesa concierge
+            </button>
+            <button
+              type="button"
+              class="cursor-pointer transition-colors hover:text-white"
+              @click="scrollToId('continuidade')"
+            >
+              Operação 7 dias
+            </button>
+          </nav>
+
+          <div class="flex items-center gap-3">
+            <a
+              :href="whatsappLink('Olá! Vim pelo canal Duxnet Corporate e gostaria de atendimento empresarial.')"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hidden text-xs font-semibold text-[#b8b8c0] tabular-nums transition-colors hover:text-white sm:inline-block sm:text-sm"
+            >
+              (69) 3441-6060
+            </a>
+            <button
+              type="button"
+              class="corp-primary-btn cursor-pointer rounded-full px-4 py-2.5 text-xs font-semibold text-white sm:px-5 sm:text-sm"
+              @click="scrollToId('concierge')"
+            >
+              Iniciar atendimento
+            </button>
+            <button
+              type="button"
+              class="flex size-9 cursor-pointer items-center justify-center rounded-full border border-[#383846] bg-[#14141a] text-white lg:hidden"
+              :aria-expanded="mobileNavOpen"
+              aria-label="Alternar navegação da página empresarial"
+              @click="mobileNavOpen = !mobileNavOpen"
+            >
+              <Icon :icon="mobileNavOpen ? 'lucide:x' : 'lucide:menu'" class="size-4" />
+            </button>
+          </div>
+        </header>
+
+        <!-- Atalhos mobile -->
+        <div
+          v-if="mobileNavOpen"
+          class="mx-auto mt-2 flex max-w-6xl flex-wrap gap-2 rounded-3xl border border-[#383846] bg-[#14141a]/95 p-3 backdrop-blur-xl lg:hidden"
+        >
+          <button
+            type="button"
+            class="rounded-full border border-[#262630] px-3.5 py-2 text-xs font-medium text-[#fafafa]"
+            @click="scrollToId('palco')"
+          >
+            Cenários
+          </button>
+          <button
+            type="button"
+            class="rounded-full border border-[#262630] px-3.5 py-2 text-xs font-medium text-[#fafafa]"
+            @click="scrollToId('topologia')"
+          >
+            Topologia viva
+          </button>
+          <button
+            type="button"
+            class="rounded-full border border-[#262630] px-3.5 py-2 text-xs font-medium text-[#fafafa]"
+            @click="scrollToId('concierge')"
+          >
+            Mesa concierge
+          </button>
+          <button
+            type="button"
+            class="rounded-full border border-[#262630] px-3.5 py-2 text-xs font-medium text-[#fafafa]"
+            @click="scrollToId('continuidade')"
+          >
+            Operação 7 dias
+          </button>
         </div>
       </div>
+
+      <!-- Conteúdo principal da Hero -->
+      <div
+        class="mx-auto grid max-w-6xl items-center gap-10 px-5 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[1.2fr_1fr] lg:gap-12"
+      >
+        <div class="flex flex-col items-start gap-6">
+          <h1
+            class="text-4xl leading-[1.04] font-extrabold tracking-[-0.035em] text-[#fafafa] sm:text-5xl lg:text-[3.5rem]"
+          >
+            Engenharia local para empresas que não podem cair.
+          </h1>
+
+          <p class="max-w-xl text-base leading-relaxed text-[#b8b8c0] sm:text-lg">
+            Um canal executivo direto com a equipe própria da Duxnet em Rondônia e Mato Grosso para
+            desenhar conectividade, roteamento, voz e ponto eletrônico sob medida.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3.5 pt-1">
+            <button
+              type="button"
+              class="corp-primary-btn inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full px-6 text-sm font-semibold text-white"
+              @click="scrollToId('concierge')"
+            >
+              Montar dossiê de atendimento
+            </button>
+            <button
+              type="button"
+              class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-[#383846] bg-[#08080b]/85 px-6 text-sm font-semibold text-[#fafafa] backdrop-blur-md transition-colors hover:border-[#ff2a33]"
+              @click="scrollToId('topologia')"
+            >
+              Ver topologia da operação
+            </button>
+          </div>
+        </div>
+
+        <!-- Lente Viva do Cenário Operacional -->
+        <div class="glass-lens flex flex-col gap-5 rounded-[1.75rem] p-6 sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[#a1a1aa]">Cenário em foco na engenharia</span>
+            <span
+              class="rounded-full bg-[#ff2a33]/25 px-3 py-1 text-xs font-semibold text-[#ffd9d6]"
+            >
+              {{ activeScenario.badge }}
+            </span>
+          </div>
+
+          <h2 class="text-2xl leading-tight font-extrabold tracking-[-0.025em] text-[#fafafa]">
+            {{ activeScenario.title }}
+          </h2>
+
+          <p class="text-sm leading-relaxed text-[#b8b8c0] sm:text-[0.9375rem]">
+            {{ activeScenario.description }}
+          </p>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <span
+              v-for="mod in activeScenario.modules"
+              :key="mod"
+              class="rounded-full border border-[#383846] bg-[#0b0b0f] px-3 py-1.5 text-xs font-semibold text-[#fafafa]"
+            >
+              {{ mod }}
+            </span>
+          </div>
+
+          <div
+            class="flex items-center justify-between gap-3 border-t border-[#262630] pt-3.5 text-xs"
+          >
+            <span class="text-[#a1a1aa] tabular-nums">Fila técnica 7 dias, inclusive domingos</span>
+            <button
+              type="button"
+              class="cursor-pointer font-semibold text-[#fafafa] underline decoration-[#383846] underline-offset-4 transition-colors hover:text-[#ffd9d6] hover:decoration-[#ff2a33]"
+              @click="selectScenario(activeScenario, true)"
+            >
+              Carregar no dossiê
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra orgânica protegida de seleção de cenários -->
+      <div class="mx-auto mt-10 max-w-6xl px-5 sm:px-8">
+        <div
+          class="inline-flex flex-wrap items-center gap-2.5 rounded-3xl border border-[#383846] bg-[#08080b]/85 px-4 py-2.5 backdrop-blur-xl sm:rounded-full sm:px-5"
+        >
+          <span class="mr-1 text-xs font-medium text-[#b8b8c0] sm:text-[0.8125rem]">
+            Realidade da empresa:
+          </span>
+          <button
+            v-for="spec in scenarios"
+            :key="spec.key"
+            type="button"
+            :aria-pressed="activeScenarioKey === spec.key"
+            class="scenario-pill cursor-pointer rounded-full px-4 py-2 text-xs font-medium sm:text-[0.8125rem]"
+            :class="activeScenarioKey === spec.key ? 'is-selected' : ''"
+            @click="selectScenario(spec)"
+          >
+            {{ spec.pillLabel }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Transição curva esculpida para o palco da Topologia Viva -->
+      <svg
+        viewBox="0 0 1280 74"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        class="pointer-events-none absolute -bottom-px left-0 block h-12 w-full sm:h-[4.625rem]"
+      >
+        <path d="M0,18 C340,86 860,-22 1280,48 L1280,74 L0,74 Z" fill="#08080b" />
+      </svg>
     </section>
 
-    <!-- Faixas completas: ponto eletrônico, telefonia e planos fibra empresarial.
-         O padding de baixo cancela a margem negativa que o componente usa na home. -->
-    <div class="pb-16 sm:pb-24">
-      <BusinessSolutions />
-    </div>
-
-    <!-- Engenharia de rede -->
+    <!-- =====================================================================
+         PALCO 2: TOPOLOGIA VIVA DA OPERAÇÃO (1 TRONCO → 5 ARTÉRIAS)
+         ===================================================================== -->
     <section
-      id="business-infra"
-      class="relative isolate scroll-mt-4 overflow-hidden border-t border-neutral-200 bg-page px-5 py-16 sm:px-10 sm:py-24"
+      id="topologia"
+      class="relative isolate scroll-mt-6 overflow-hidden bg-[#08080b] px-5 pt-12 pb-24 sm:px-8 sm:pt-14 sm:pb-28"
     >
-      <AnimatedWaveBackground :waves="infraWaves" />
+      <canvas
+        ref="topoSilkRef"
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 -z-10 size-full"
+      />
 
       <div class="mx-auto flex max-w-6xl flex-col gap-10">
-        <div class="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-          <span
-            v-reveal
-            class="inline-flex items-center gap-2 text-sm font-semibold tracking-wider text-red-600 uppercase"
+        <div
+          v-reveal
+          class="grid items-end gap-6 lg:grid-cols-[1.08fr_1fr] lg:gap-12"
+        >
+          <h2
+            class="text-3xl leading-[1.06] font-extrabold tracking-[-0.03em] text-[#fafafa] sm:text-[2.75rem]"
           >
-            <Icon icon="lucide:network" class="size-4" />
-            Engenharia de rede
-          </span>
-          <h2 v-reveal="90" class="text-3xl font-bold tracking-tight text-neutral-900 sm:text-5xl">
-            Muito além da internet: <span class="text-red-600">a rede inteira funcionando</span>
+            Um único tronco óptico ramificado por toda a operação.
           </h2>
-          <p v-reveal="180" class="text-neutral-600 sm:text-lg">
-            Projetamos, instalamos e acompanhamos a rede da sua empresa, do roteador ao último ponto
-            de Wi-Fi.
+          <p class="text-base leading-relaxed text-[#b8b8c0] sm:text-lg">
+            Selecione qualquer artéria abaixo para inspecionar como nossa engenharia isola e entrega
+            cada frente configurada, sem depender de terceiros.
           </p>
         </div>
 
-        <div class="grid gap-6 md:grid-cols-3">
-          <article
-            v-for="(item, index) in infra"
-            :id="item.id"
-            :key="item.id"
-            v-reveal="index * 90"
-            class="flex scroll-mt-24 flex-col gap-4 rounded-3xl border border-neutral-200 bg-surface p-6 shadow-sm sm:p-7"
+        <!-- Seletores rápidos em telas pequenas -->
+        <div class="flex flex-wrap gap-2 md:hidden">
+          <button
+            v-for="node in topologyNodes"
+            :key="node.key"
+            type="button"
+            :aria-pressed="activeNodeKey === node.key"
+            class="cursor-pointer rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors"
+            :class="
+              activeNodeKey === node.key
+                ? 'border-[#ff2a33] bg-[#ff2a33]/20 text-white'
+                : 'border-[#383846] bg-[#14141a] text-[#b8b8c0]'
+            "
+            @click="activeNodeKey = node.key"
           >
-            <span class="icon-chip size-12 rounded-2xl">
-              <Icon :icon="item.icon" class="size-6" />
-            </span>
-            <h3 class="text-xl font-bold text-neutral-900">{{ item.title }}</h3>
-            <p class="text-neutral-600">{{ item.text }}</p>
-            <ul class="flex flex-col gap-2 border-t border-neutral-200 pt-4">
-              <li
-                v-for="line in item.items"
-                :key="line"
-                class="flex items-start gap-2 text-sm text-neutral-700"
+            {{ node.shortLabel }}
+          </button>
+        </div>
+
+        <!-- Vaso Orgânico da Planta Viva de Rede -->
+        <div
+          v-reveal="90"
+          class="topo-vessel grid items-center gap-8 rounded-[2.125rem] p-5 sm:p-9 lg:grid-cols-[1.52fr_1fr]"
+        >
+          <!-- Diagrama SVG Interativo -->
+          <div class="hidden md:block">
+            <svg
+              viewBox="0 0 680 410"
+              class="h-auto w-full overflow-visible"
+              role="group"
+              aria-label="Diagrama interativo das cinco artérias da rede empresarial Duxnet"
+            >
+              <defs>
+                <linearGradient id="duxTrunkGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#8c0b13" />
+                  <stop offset="55%" stop-color="#ff2a33" />
+                  <stop offset="100%" stop-color="#ffd9d6" />
+                </linearGradient>
+                <radialGradient id="duxCoreHalo" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#ff2a33" stop-opacity="0.46" />
+                  <stop offset="100%" stop-color="#ff2a33" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+
+              <!-- Tronco principal -->
+              <path
+                d="M 12 205 C 66 205, 102 205, 156 205"
+                fill="none"
+                stroke="url(#duxTrunkGrad)"
+                stroke-width="6"
+                stroke-linecap="round"
+              />
+              <circle cx="20" cy="205" r="6" fill="#ffd9d6" />
+              <text x="16" y="184" fill="#b8b8c0" font-size="12" font-weight="600">
+                Backbone Duxnet RO/MT
+              </text>
+
+              <!-- 5 Artérias Bézier + Pulsos Fotônicos -->
+              <template v-for="node in topologyNodes" :key="node.key">
+                <path
+                  class="topo-branch"
+                  :class="{ 'is-active': activeNodeKey === node.key }"
+                  :d="node.branchPath"
+                />
+                <path
+                  class="topo-pulse"
+                  :class="{ 'is-active': activeNodeKey === node.key }"
+                  :d="node.branchPath"
+                />
+              </template>
+
+              <!-- Núcleo RB Core MikroTik -->
+              <circle cx="202" cy="205" r="68" fill="url(#duxCoreHalo)" />
+              <circle
+                cx="202"
+                cy="205"
+                r="46"
+                fill="#0b0b0f"
+                stroke="#ff2a33"
+                stroke-width="2.5"
+              />
+              <text
+                x="202"
+                y="201"
+                text-anchor="middle"
+                fill="#fafafa"
+                font-size="13"
+                font-weight="800"
               >
-                <Icon icon="lucide:check" class="mt-0.5 size-4 shrink-0 text-red-600" />
-                {{ line }}
+                RB Core
+              </text>
+              <text
+                x="202"
+                y="216"
+                text-anchor="middle"
+                fill="#a1a1aa"
+                font-size="9.5"
+                font-weight="600"
+              >
+                MikroTik
+              </text>
+
+              <!-- Nós clicáveis e acessíveis via teclado -->
+              <g
+                v-for="node in topologyNodes"
+                :key="`node-${node.key}`"
+                class="cursor-pointer outline-none"
+                :transform="`translate(456, ${node.y})`"
+                tabindex="0"
+                role="button"
+                :aria-pressed="activeNodeKey === node.key"
+                :aria-label="`Inspecionar artéria ${node.shortLabel}`"
+                @click="activeNodeKey = node.key"
+                @keydown.enter.prevent="activeNodeKey = node.key"
+                @keydown.space.prevent="activeNodeKey = node.key"
+              >
+                <rect
+                  width="212"
+                  height="44"
+                  rx="22"
+                  :fill="activeNodeKey === node.key ? '#1b1b24' : '#0b0b0f'"
+                  :stroke="activeNodeKey === node.key ? '#ff2a33' : '#383846'"
+                  :stroke-width="activeNodeKey === node.key ? '1.8' : '1.2'"
+                />
+                <circle
+                  cx="22"
+                  cy="22"
+                  :r="activeNodeKey === node.key ? 6 : 5"
+                  :fill="activeNodeKey === node.key ? '#ffd9d6' : '#ff2a33'"
+                />
+                <text
+                  x="38"
+                  y="27"
+                  :fill="activeNodeKey === node.key ? '#fafafa' : '#b8b8c0'"
+                  font-size="13"
+                  :font-weight="activeNodeKey === node.key ? '600' : '500'"
+                >
+                  {{ node.shortLabel }}
+                </text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Painel Inspetor da Artéria Selecionada -->
+          <div
+            class="flex flex-col gap-4 rounded-[1.625rem] border border-[#383846] bg-[#0b0b0f] p-6 sm:p-7"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[#ff2a33]">Artéria selecionada</span>
+              <span class="text-[#a1a1aa] tabular-nums">{{ activeTopologyNode.tag }}</span>
+            </div>
+
+            <h3 class="text-2xl leading-tight font-extrabold tracking-[-0.02em] text-[#fafafa]">
+              {{ activeTopologyNode.title }}
+            </h3>
+
+            <p class="text-sm leading-relaxed text-[#b8b8c0] sm:text-[0.9375rem]">
+              {{ activeTopologyNode.description }}
+            </p>
+
+            <ul
+              class="flex flex-col gap-2 border-t border-[#262630] pt-3.5 text-xs text-[#b8b8c0] sm:text-[0.8125rem]"
+            >
+              <li
+                v-for="line in activeTopologyNode.deliverables"
+                :key="line"
+                class="flex items-start gap-2"
+              >
+                <Icon icon="lucide:check" class="mt-0.5 size-4 shrink-0 text-[#ff2a33]" />
+                <span>{{ line }}</span>
               </li>
             </ul>
-          </article>
+
+            <button
+              type="button"
+              class="mt-1 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#ff2a33] px-5 text-sm font-semibold transition-colors"
+              :class="
+                isActiveNodeIncluded
+                  ? 'bg-[#ff2a33] text-white'
+                  : 'bg-[#ff2a33]/15 text-[#fafafa] hover:bg-[#ff2a33]/25'
+              "
+              @click="toggleArtery(activeNodeKey)"
+            >
+              <Icon
+                :icon="isActiveNodeIncluded ? 'lucide:circle-check' : 'lucide:plus-circle'"
+                class="size-4"
+              />
+              {{
+                isActiveNodeIncluded
+                  ? 'Incluído no seu dossiê executivo'
+                  : 'Adicionar esta artéria ao dossiê'
+              }}
+            </button>
+          </div>
         </div>
       </div>
+
+      <!-- Transição curva para a Mesa Concierge -->
+      <svg
+        viewBox="0 0 1280 74"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        class="pointer-events-none absolute -bottom-px left-0 block h-12 w-full sm:h-[4.625rem]"
+      >
+        <path d="M0,56 C420,-18 880,82 1280,14 L1280,74 L0,74 Z" fill="#0b0b0f" />
+      </svg>
     </section>
 
-    <!-- Configurador: monte a solução da sua empresa -->
+    <!-- =====================================================================
+         PALCO 3: MESA CONCIERGE & DOSSIÊ TÉCNICO EXECUTIVO B2B
+         ===================================================================== -->
     <section
-      id="business-builder"
-      class="relative isolate scroll-mt-4 overflow-hidden border-t border-neutral-200 bg-page px-5 py-16 sm:px-10 sm:py-24"
+      id="concierge"
+      class="relative isolate scroll-mt-6 overflow-hidden bg-[#0b0b0f] px-5 pt-14 pb-24 sm:px-8 sm:pt-16 sm:pb-28"
     >
-      <AnimatedWaveBackground :waves="builderWaves" />
+      <canvas
+        ref="conciergeSilkRef"
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 -z-10 size-full"
+      />
 
-      <div class="mx-auto flex max-w-6xl flex-col gap-10">
-        <div class="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-          <span v-reveal class="text-sm font-semibold tracking-wider text-red-600 uppercase">
-            Proposta sob medida
-          </span>
-          <h2 v-reveal="90" class="text-3xl font-bold tracking-tight text-neutral-900 sm:text-5xl">
-            Monte a solução da <span class="text-red-600">sua empresa</span>
+      <div class="mx-auto flex max-w-6xl flex-col gap-11">
+        <div v-reveal class="flex max-w-2xl flex-col gap-3.5">
+          <h2
+            class="text-3xl leading-[1.06] font-extrabold tracking-[-0.03em] text-[#fafafa] sm:text-[2.75rem]"
+          >
+            Mesa concierge de engenharia e atendimento.
           </h2>
-          <p v-reveal="180" class="text-neutral-600 sm:text-lg">
-            Escolha os serviços e o porte da equipe: a mensagem para o WhatsApp da Duxnet sai
-            pronta.
+          <p class="text-base leading-relaxed text-[#b8b8c0] sm:text-lg">
+            Monte o perfil da operação ao lado. Seu dossiê técnico é atualizado na hora para iniciar
+            conversa direta, pedir análise presencial gratuita ou gerar escopo formal.
           </p>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
-          <!-- Escolhas -->
+        <div class="grid items-start gap-8 lg:grid-cols-[1.26fr_1fr] lg:gap-9">
+          <!-- Controles táteis consultivos -->
           <div
             v-reveal
-            class="flex flex-col gap-8 rounded-3xl border border-neutral-200 bg-surface p-6 shadow-sm sm:p-8"
+            class="flex flex-col gap-6 rounded-[1.875rem] border border-[#383846] bg-[#14141a]/90 p-6 sm:p-8"
           >
-            <fieldset class="flex flex-col gap-3">
-              <legend class="mb-3 font-bold text-neutral-900">
-                1. Quais soluções você procura?
-              </legend>
-              <div class="grid gap-2.5 sm:grid-cols-2">
-                <button
-                  v-for="service in services"
-                  :key="service.id"
-                  type="button"
-                  :aria-pressed="selectedServices.includes(service.id)"
-                  class="flex cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-red-500/60"
-                  :class="
-                    selectedServices.includes(service.id)
-                      ? 'border-red-600 bg-red-600/10 text-neutral-900'
-                      : 'border-neutral-200 bg-page text-neutral-600 hover:border-red-400'
-                  "
-                  @click="toggleService(service.id)"
-                >
-                  <Icon :icon="service.icon" class="size-5 shrink-0 text-red-600" />
-                  <span class="flex-1">{{ service.label }}</span>
-                  <Icon
-                    :icon="
-                      selectedServices.includes(service.id) ? 'lucide:circle-check' : 'lucide:circle'
-                    "
-                    class="size-5 shrink-0"
-                    :class="selectedServices.includes(service.id) ? 'text-red-600' : 'opacity-40'"
-                  />
-                </button>
-              </div>
-            </fieldset>
-
-            <fieldset class="flex flex-col gap-3">
-              <legend class="mb-3 font-bold text-neutral-900">
-                2. Quantas pessoas usam a rede no dia a dia?
-              </legend>
+            <!-- 1. Modalidade -->
+            <div class="flex flex-col gap-2.5">
+              <span class="text-sm font-semibold text-[#fafafa]">
+                Como prefere iniciar o atendimento?
+              </span>
               <div class="grid gap-2.5 sm:grid-cols-3">
                 <button
-                  v-for="size in teamSizes"
-                  :key="size.value"
                   type="button"
-                  :aria-pressed="teamSize === size.value"
-                  class="cursor-pointer rounded-2xl border px-3 py-3 text-center text-sm font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-red-500/60"
-                  :class="
-                    teamSize === size.value
-                      ? 'border-red-600 bg-red-600 text-white'
-                      : 'border-neutral-200 bg-page text-neutral-600 hover:border-red-400'
-                  "
-                  @click="teamSize = size.value"
+                  :aria-pressed="attendanceMode === 'whatsapp'"
+                  class="tactile-choice flex cursor-pointer flex-col gap-0.5 rounded-2xl p-3.5 text-left"
+                  :class="{ 'is-active': attendanceMode === 'whatsapp' }"
+                  @click="attendanceMode = 'whatsapp'"
                 >
-                  {{ size.label }}
+                  <strong class="text-sm text-[#fafafa]">WhatsApp direto</strong>
+                  <span class="text-xs text-[#a1a1aa]">Consultor B2B imediato</span>
+                </button>
+                <button
+                  type="button"
+                  :aria-pressed="attendanceMode === 'visita'"
+                  class="tactile-choice flex cursor-pointer flex-col gap-0.5 rounded-2xl p-3.5 text-left"
+                  :class="{ 'is-active': attendanceMode === 'visita' }"
+                  @click="attendanceMode = 'visita'"
+                >
+                  <strong class="text-sm text-[#fafafa]">Visita técnica</strong>
+                  <span class="text-xs text-[#a1a1aa]">Análise gratuita no local</span>
+                </button>
+                <button
+                  type="button"
+                  :aria-pressed="attendanceMode === 'email'"
+                  class="tactile-choice flex cursor-pointer flex-col gap-0.5 rounded-2xl p-3.5 text-left"
+                  :class="{ 'is-active': attendanceMode === 'email' }"
+                  @click="attendanceMode = 'email'"
+                >
+                  <strong class="text-sm text-[#fafafa]">Escopo por e-mail</strong>
+                  <span class="text-xs text-[#a1a1aa]">Compras e multiunidades</span>
                 </button>
               </div>
-            </fieldset>
+            </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
-              <label class="flex flex-col gap-2 font-bold text-neutral-900">
-                3. Cidade ou região
-                <select
-                  v-model="city"
-                  class="rounded-2xl border border-neutral-200 bg-page px-4 py-3 text-sm font-normal text-neutral-900 outline-none focus:border-red-500"
-                >
-                  <option v-for="option in cities" :key="option" :value="option">
-                    {{ option }}
-                  </option>
-                </select>
-              </label>
-              <label class="flex flex-col gap-2 font-bold text-neutral-900">
-                Nome da empresa (opcional)
+            <!-- 2. Identificação -->
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1.5 text-xs font-medium text-[#b8b8c0]">
+                Empresa ou operação
                 <input
-                  v-model="company"
+                  v-model="companyName"
                   type="text"
                   maxlength="80"
-                  placeholder="Ex.: Mercado Central"
-                  class="rounded-2xl border border-neutral-200 bg-page px-4 py-3 text-sm font-normal text-neutral-900 outline-none placeholder:text-neutral-500 focus:border-red-500"
+                  placeholder="Ex.: Supermercado Alvorada"
+                  class="min-h-12 rounded-2xl border border-[#383846] bg-[#0b0b0f] px-4 text-sm font-normal text-[#fafafa] outline-none placeholder:text-[#71717a] focus:border-[#ff2a33]"
+                />
+              </label>
+              <label class="flex flex-col gap-1.5 text-xs font-medium text-[#b8b8c0]">
+                Responsável (TI, RH ou direção)
+                <input
+                  v-model="contactPerson"
+                  type="text"
+                  maxlength="80"
+                  placeholder="Seu nome e setor"
+                  class="min-h-12 rounded-2xl border border-[#383846] bg-[#0b0b0f] px-4 text-sm font-normal text-[#fafafa] outline-none placeholder:text-[#71717a] focus:border-[#ff2a33]"
                 />
               </label>
             </div>
-          </div>
 
-          <!-- Resumo (vermelho nos dois temas) -->
-          <div
-            v-reveal="120"
-            class="summary-panel flex flex-col gap-6 rounded-3xl p-6 text-white shadow-2xl shadow-red-950/30 sm:p-8"
-          >
-            <div>
-              <span class="text-xs font-semibold tracking-wider text-white/80 uppercase">
-                Resumo da solicitação
+            <!-- Seletor de turno quando Visita Técnica -->
+            <div
+              v-if="attendanceMode === 'visita'"
+              class="flex flex-col gap-2.5 rounded-2xl border border-[#262630] bg-[#0b0b0f] p-4"
+            >
+              <span class="text-xs font-semibold text-[#fafafa]">
+                Melhor período para o técnico avaliar o endereço
               </span>
-              <h3 class="text-2xl font-bold">Proposta personalizada</h3>
-            </div>
-
-            <div class="rounded-2xl bg-black/20 p-4 ring-1 ring-white/15">
-              <p class="text-xs text-white/80">Sugestão de velocidade base</p>
-              <p class="text-lg font-bold">
-                {{ selectedTeam.plan }} ({{ selectedTeam.speed }})
-              </p>
-              <p class="text-xs text-white/80">
-                Pensado para equipes de {{ selectedTeam.label.toLowerCase() }}
-              </p>
-            </div>
-
-            <div class="flex flex-col gap-2">
-              <p class="text-xs font-semibold tracking-wider text-white/80 uppercase">
-                Itens selecionados ({{ selectedLabels.length }})
-              </p>
-              <div class="flex flex-wrap gap-2">
-                <span
-                  v-for="label in selectedLabels"
-                  :key="label"
-                  class="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-medium ring-1 ring-white/25"
+              <div class="grid gap-2.5 sm:grid-cols-2">
+                <button
+                  v-for="shift in ['Manhã (08h às 12h)', 'Tarde (14h às 18h)']"
+                  :key="shift"
+                  type="button"
+                  :aria-pressed="visitShift === shift"
+                  class="tactile-choice cursor-pointer rounded-xl px-3.5 py-2.5 text-xs font-semibold"
+                  :class="{ 'is-active': visitShift === shift }"
+                  @click="visitShift = shift"
                 >
-                  <Icon icon="lucide:check" class="size-3.5" />
-                  {{ label }}
-                </span>
+                  {{ shift }}
+                </button>
               </div>
             </div>
 
-            <p class="flex items-center gap-2 text-sm text-white/90">
-              <Icon icon="lucide:map-pin" class="size-4" />
-              {{ city }}
-              <template v-if="company.trim()"> · {{ company.trim() }}</template>
-            </p>
+            <!-- 3. Localidade / Base Regional -->
+            <div class="flex flex-col gap-2.5">
+              <span class="text-sm font-semibold text-[#fafafa]">
+                Onde está localizada a unidade?
+              </span>
+              <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <button
+                  v-for="region in regions"
+                  :key="region.city"
+                  type="button"
+                  :aria-pressed="selectedRegion.city === region.city"
+                  class="tactile-choice cursor-pointer rounded-2xl px-3 py-2.5 text-xs font-semibold sm:text-[0.8125rem]"
+                  :class="{ 'is-active': selectedRegion.city === region.city }"
+                  @click="selectedRegion = region"
+                >
+                  {{ region.shortLabel }}
+                </button>
+              </div>
+            </div>
 
-            <Button
-              :href="proposalLink"
-              external
-              variant="white"
-              class="mt-auto w-full justify-center py-3.5 font-semibold"
-            >
-              <Icon icon="mdi:whatsapp" class="size-5" />
-              Solicitar proposta no WhatsApp
-            </Button>
-            <p class="-mt-3 text-center text-xs text-white/75">(69) 3441-6060</p>
+            <!-- 4. Porte -->
+            <div class="flex flex-col gap-2.5">
+              <span class="text-sm font-semibold text-[#fafafa]">
+                Dispositivos e equipe simultânea
+              </span>
+              <div class="grid gap-2 sm:grid-cols-3">
+                <button
+                  v-for="tier in sizeTiers"
+                  :key="tier.id"
+                  type="button"
+                  :aria-pressed="selectedSize.id === tier.id"
+                  class="tactile-choice cursor-pointer rounded-2xl px-3 py-3 text-xs font-semibold sm:text-[0.8125rem]"
+                  :class="{ 'is-active': selectedSize.id === tier.id }"
+                  @click="selectedSize = tier"
+                >
+                  {{ tier.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- 5. Artérias incluídas -->
+            <div class="flex flex-col gap-2.5">
+              <span class="text-sm font-semibold text-[#fafafa]">
+                Artérias incluídas no projeto
+              </span>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  v-for="art in arteryOptions"
+                  :key="art.key"
+                  type="button"
+                  :aria-pressed="selectedArteries.includes(art.key)"
+                  class="tactile-choice cursor-pointer rounded-full px-4 py-2 text-xs font-semibold sm:text-[0.8125rem]"
+                  :class="{ 'is-active': selectedArteries.includes(art.key) }"
+                  @click="toggleArtery(art.key)"
+                >
+                  {{ art.label }}
+                </button>
+              </div>
+            </div>
           </div>
+
+          <!-- Credencial / Dossiê Técnico VIP Duxnet -->
+          <aside
+            v-reveal="120"
+            class="dossier-card flex flex-col gap-5 rounded-[1.875rem] p-6 sm:p-8 lg:sticky lg:top-8"
+          >
+            <div
+              class="h-[3px] w-20 rounded-full bg-linear-to-r from-[#ff2a33] to-[#ffd9d6]"
+            ></div>
+
+            <div class="flex flex-wrap items-baseline justify-between gap-3">
+              <div>
+                <h3 class="text-2xl font-extrabold tracking-[-0.02em] text-[#fafafa]">
+                  Dossiê Técnico B2B
+                </h3>
+                <p class="text-sm text-[#b8b8c0]">{{ dossierDisplayCompany }}</p>
+              </div>
+              <span
+                class="rounded-full bg-[#4ade80]/15 px-3 py-1 text-xs font-semibold text-[#4ade80]"
+              >
+                Viabilidade sem custo
+              </span>
+            </div>
+
+            <div
+              class="flex flex-col gap-3.5 rounded-2xl border border-[#262630] bg-[#0b0b0f]/80 p-5"
+            >
+              <div class="flex flex-col gap-1">
+                <span class="text-xs text-[#a1a1aa]">Base regional responsável</span>
+                <strong class="text-sm text-[#fafafa]">{{ selectedRegion.base }}</strong>
+              </div>
+
+              <div class="h-px bg-[#262630]"></div>
+
+              <div class="flex flex-col gap-1">
+                <span class="text-xs text-[#a1a1aa]">Arquitetura-base recomendada</span>
+                <strong class="text-[0.9375rem] text-[#ffd9d6]">
+                  {{ selectedSize.architecture }}
+                </strong>
+              </div>
+
+              <div class="h-px bg-[#262630]"></div>
+
+              <div class="flex flex-col gap-2">
+                <span class="text-xs text-[#a1a1aa]">
+                  Escopo integrado ({{ selectedArteryLabels.length }}
+                  {{ selectedArteryLabels.length === 1 ? 'frente' : 'frentes' }})
+                </span>
+                <div class="flex flex-wrap gap-1.5">
+                  <span
+                    v-for="label in selectedArteryLabels"
+                    :key="label"
+                    class="rounded-full border border-[#383846] bg-[#1b1b24] px-3 py-1 text-xs font-semibold text-[#fafafa]"
+                  >
+                    {{ label }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between px-1 text-xs text-[#b8b8c0] sm:text-sm">
+              <span>Regime de suporte</span>
+              <strong class="text-[#fafafa] tabular-nums">
+                Prioritário 7 dias (domingos inclusos)
+              </strong>
+            </div>
+
+            <a
+              :href="dossierActionHref"
+              :target="attendanceMode === 'email' ? undefined : '_blank'"
+              :rel="attendanceMode === 'email' ? undefined : 'noopener noreferrer'"
+              class="corp-primary-btn flex min-h-[3.375rem] w-full items-center justify-center gap-2 rounded-full px-6 text-center text-sm font-bold text-white sm:text-[0.9375rem]"
+            >
+              <Icon
+                :icon="
+                  attendanceMode === 'email'
+                    ? 'lucide:mail'
+                    : attendanceMode === 'visita'
+                      ? 'lucide:calendar-check'
+                      : 'mdi:whatsapp'
+                "
+                class="size-5 shrink-0"
+              />
+              {{ dossierActionLabel }}
+            </a>
+
+            <div class="flex flex-col items-center gap-2">
+              <button
+                type="button"
+                class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#b8b8c0] underline decoration-[#383846] underline-offset-4 transition-colors hover:text-white"
+                @click="copyScopeToClipboard"
+              >
+                <Icon
+                  :icon="copiedScope ? 'lucide:check' : 'lucide:copy'"
+                  class="size-3.5 text-[#ff2a33]"
+                />
+                {{ copiedScope ? 'Escopo copiado para a área de transferência' : 'Copiar resumo técnico do dossiê' }}
+              </button>
+              <p class="text-center text-xs text-[#a1a1aa] tabular-nums">
+                Mesa comercial: seg–sex 08h às 18h, sáb até 12h — (69) 3441-6060
+              </p>
+            </div>
+          </aside>
         </div>
       </div>
     </section>
 
-    <!-- Mini-FAQ empresarial -->
+    <!-- =====================================================================
+         PALCO 4: RÉGUA DE CONTINUIDADE 7 DIAS & RODAPÉ EXECUTIVO
+         ===================================================================== -->
     <section
-      id="business-faq"
-      class="relative isolate scroll-mt-4 overflow-hidden border-t border-neutral-200 bg-page px-5 py-16 sm:px-10 sm:py-24"
+      id="continuidade"
+      class="continuidade-stage relative isolate scroll-mt-6 overflow-hidden border-t border-[#262630] px-5 pt-20 pb-14 sm:px-8 sm:pt-24"
     >
-      <AnimatedWaveBackground :waves="faqWaves" />
-
-      <div class="mx-auto flex max-w-4xl flex-col gap-10">
-        <div class="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-          <span v-reveal class="text-sm font-semibold tracking-wider text-red-600 uppercase">
-            Dúvidas frequentes
-          </span>
-          <h2 v-reveal="90" class="text-3xl font-bold tracking-tight text-neutral-900 sm:text-5xl">
-            Perguntas comuns de <span class="text-red-600">empresas</span>
+      <div class="mx-auto flex max-w-6xl flex-col gap-11">
+        <div v-reveal class="grid items-end gap-6 lg:grid-cols-2 lg:gap-12">
+          <h2
+            class="text-3xl leading-[1.08] font-extrabold tracking-[-0.03em] text-[#fafafa] sm:text-[2.5rem]"
+          >
+            Enquanto operadoras comuns param na sexta, sua fila prioritária segue aberta.
           </h2>
+          <p class="text-base leading-relaxed text-[#b8b8c0] sm:text-[1.0625rem]">
+            Desde 2008 em Rondônia e Mato Grosso com rede, técnicos de campo e consultoria Secullum
+            próprios — sem empurrar sua empresa para call center fora do estado.
+          </p>
         </div>
 
-        <FaqAccordion v-reveal="180" :items="businessFaq" />
+        <!-- Régua Visual Viva dos 7 Dias -->
+        <div
+          v-reveal="90"
+          class="flex flex-col gap-5 rounded-[1.625rem] border border-[#383846] bg-[#14141a] p-6 sm:p-8"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <strong class="text-base font-bold text-[#fafafa]">
+              Cobertura contínua do suporte técnico empresarial
+            </strong>
+            <span class="text-xs font-semibold text-[#ffd9d6] tabular-nums sm:text-[0.8125rem]">
+              Preferência automática na fila todos os dias
+            </span>
+          </div>
 
-        <p v-reveal class="text-center text-neutral-600">
-          Não achou sua dúvida?
-          <RouterLink
-            to="/common-questions"
-            class="font-semibold text-red-600 underline-offset-4 hover:underline"
-          >
-            Veja todas as perguntas frequentes
-          </RouterLink>
-        </p>
+          <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+            <div
+              v-for="item in weekDays"
+              :key="item.day"
+              class="flex flex-col gap-1.5 rounded-2xl border p-3.5"
+              :class="
+                item.weekend
+                  ? 'border-[#ff2a33] bg-[#ff2a33]/15 sm:col-span-2 lg:col-span-1'
+                  : 'border-[#262630] bg-[#0b0b0f]'
+              "
+            >
+              <span class="text-[0.8125rem] font-bold text-[#fafafa]">{{ item.day }}</span>
+              <span
+                class="text-xs tabular-nums"
+                :class="item.weekend ? 'text-[#ffd9d6]' : 'text-[#a1a1aa]'"
+              >
+                {{ item.hours }}
+              </span>
+              <div
+                class="mt-1 h-1 rounded-full"
+                :class="item.weekend ? 'bg-[#ffd9d6]' : 'bg-[#ff2a33]'"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rodapé Executivo Integrado -->
+        <footer
+          class="flex flex-col gap-6 border-t border-[#262630] pt-8 text-xs text-[#a1a1aa] lg:flex-row lg:items-center lg:justify-between"
+        >
+          <div class="flex flex-wrap items-center gap-5">
+            <RouterLink to="/" aria-label="Voltar para a página principal da Duxnet">
+              <span v-if="logoFailed" class="text-lg font-bold text-white">
+                dux<span class="text-[#ff2a33]">net</span>
+              </span>
+              <img
+                v-else
+                :src="darkLogoSrc"
+                alt="Duxnet"
+                class="h-7 w-auto"
+                @error="logoFailed = true"
+              />
+            </RouterLink>
+            <div
+              class="flex flex-wrap gap-x-5 gap-y-1 border-l border-[#262630] pl-5 text-[#a1a1aa]"
+            >
+              <span>DUX TELECOM LTDA</span>
+              <span>CNPJ 09.443.451/0001-78</span>
+              <span>Rondônia e Mato Grosso desde 2008</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-5 text-[0.8125rem] tabular-nums">
+            <RouterLink
+              to="/"
+              class="text-[#b8b8c0] transition-colors hover:text-white"
+            >
+              Página residencial
+            </RouterLink>
+            <RouterLink
+              to="/common-questions"
+              class="text-[#b8b8c0] transition-colors hover:text-white"
+            >
+              Perguntas frequentes
+            </RouterLink>
+            <RouterLink
+              to="/documents"
+              class="text-[#b8b8c0] transition-colors hover:text-white"
+            >
+              Documentos
+            </RouterLink>
+            <a
+              :href="CLIENT_AREA_URL"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[#b8b8c0] transition-colors hover:text-white"
+            >
+              Área do cliente
+            </a>
+            <a
+              :href="whatsappLink('Olá! Vim pelo canal Duxnet Corporate.')"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-semibold text-[#fafafa] underline decoration-[#383846] underline-offset-4 hover:decoration-[#ff2a33]"
+            >
+              (69) 3441-6060
+            </a>
+            <a
+              href="mailto:contato@duxnet.com.br"
+              class="font-semibold text-[#fafafa] underline decoration-[#383846] underline-offset-4 hover:decoration-[#ff2a33]"
+            >
+              contato@duxnet.com.br
+            </a>
+          </div>
+        </footer>
       </div>
     </section>
   </main>
 </template>
 
 <style scoped>
-/* Painel escuro do hero, com brilhos vermelhos e uma grade de pontinhos */
-.eco-panel {
-  background:
-    radial-gradient(rgb(255 255 255 / 0.12) 1.5px, transparent 1.5px) 0 0 / 16px 16px,
-    radial-gradient(26rem 24rem at 85% 15%, rgb(239 40 40 / 0.45), transparent 68%),
-    radial-gradient(24rem 22rem at 10% 90%, rgb(185 28 28 / 0.4), transparent 70%),
-    #0c0c0f;
+.corp-world {
+  background-color: #0b0b0f;
+  color: #fafafa;
 }
 
-/* Resumo do configurador: o mesmo vermelho das faixas */
-.summary-panel {
+.hero-stage {
   background:
-    radial-gradient(28rem 22rem at 95% 10%, rgb(255 90 90 / 0.35), transparent 65%),
-    radial-gradient(24rem 20rem at 5% 95%, rgb(122 0 8 / 0.7), transparent 70%),
-    linear-gradient(135deg, #e7000b, #b90812);
+    radial-gradient(44rem 28rem at 74% 38%, rgb(255 42 51 / 0.16), transparent 74%), #0b0b0f;
+}
+
+.continuidade-stage {
+  background:
+    radial-gradient(40rem 20rem at 50% 0%, rgb(255 42 51 / 0.14), transparent 72%), #08080b;
+}
+
+.corp-capsule {
+  background: rgb(20 20 26 / 0.82);
+  backdrop-filter: blur(18px);
+  border: 1px solid #383846;
+  box-shadow: 0 20px 50px -24px rgb(0 0 0 / 0.75);
+}
+
+.corp-primary-btn {
+  background: linear-gradient(125deg, #f2323a, #d20a14);
+  border: 1px solid #f2323a;
+  box-shadow: 0 12px 28px -10px rgb(255 42 51 / 0.58);
+  transition:
+    transform 0.16s ease-out,
+    box-shadow 0.18s ease-out;
+}
+
+.corp-primary-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 34px -10px rgb(255 42 51 / 0.72);
+}
+
+.glass-lens {
+  background: linear-gradient(155deg, rgb(27 27 36 / 0.9), rgb(8 8 11 / 0.93));
+  backdrop-filter: blur(20px);
+  border: 1px solid #383846;
+  box-shadow:
+    0 32px 70px -28px rgb(0 0 0 / 0.92),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+.scenario-pill {
+  border: 1px solid #383846;
+  background: rgb(20 20 26 / 0.74);
+  color: #b8b8c0;
+  transition:
+    transform 0.18s ease-out,
+    border-color 0.18s ease-out,
+    color 0.18s ease-out,
+    background-color 0.18s ease-out;
+}
+
+.scenario-pill:hover {
+  color: #fafafa;
+  border-color: #71717a;
+  transform: translateY(-1px);
+}
+
+.scenario-pill.is-selected {
+  border-color: #ff2a33;
+  background: rgb(255 42 51 / 0.2);
+  color: #fafafa;
+  font-weight: 600;
+  box-shadow: 0 10px 28px -12px rgb(255 42 51 / 0.6);
+}
+
+.topo-vessel {
+  background:
+    radial-gradient(33rem 22rem at 18% 50%, rgb(255 42 51 / 0.13), transparent 72%), #14141a;
+  border: 1px solid #383846;
+}
+
+.topo-branch {
+  fill: none;
+  stroke: #383846;
+  stroke-width: 2.2;
+  transition:
+    stroke 0.22s ease-out,
+    stroke-width 0.22s ease-out;
+}
+
+.topo-branch.is-active {
+  stroke: #ff2a33;
+  stroke-width: 3.4;
+}
+
+.topo-pulse {
+  fill: none;
+  stroke: #ffd9d6;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 14 190;
+  animation: pulseFlow 3.4s linear infinite;
+  opacity: 0.35;
+}
+
+.topo-pulse.is-active {
+  opacity: 1;
+  stroke-width: 3.4;
+}
+
+@keyframes pulseFlow {
+  from {
+    stroke-dashoffset: 204;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.tactile-choice {
+  border: 1px solid #383846;
+  background: #14141a;
+  color: #b8b8c0;
+  transition:
+    border-color 0.16s ease-out,
+    background-color 0.16s ease-out,
+    color 0.16s ease-out;
+}
+
+.tactile-choice:hover {
+  border-color: #525263;
+  color: #fafafa;
+}
+
+.tactile-choice.is-active {
+  border-color: #ff2a33;
+  background: rgb(255 42 51 / 0.16);
+  color: #fafafa;
+}
+
+.dossier-card {
+  background:
+    radial-gradient(24rem 16rem at 92% 8%, rgb(255 42 51 / 0.26), transparent 70%),
+    linear-gradient(165deg, #1b1b24, #08080b);
+  border: 1px solid #383846;
+  box-shadow: 0 34px 80px -30px rgb(0 0 0 / 0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topo-pulse {
+    animation: none;
+    opacity: 0.7;
+  }
+
+  .corp-primary-btn,
+  .scenario-pill,
+  .tactile-choice {
+    transition: none;
+  }
+
+  .corp-primary-btn:hover,
+  .scenario-pill:hover {
+    transform: none;
+  }
 }
 </style>

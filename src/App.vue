@@ -8,9 +8,9 @@ const route = useRoute()
 </script>
 
 <template>
-  <!-- Cabeçalho e rodapé são os mesmos em todas as páginas; rotas com `meta.hideHeader` ficam sem
-       o cabeçalho (ex.: /empresas) -->
+  <!-- Cabeçalho e rodapé são os mesmos em todas as páginas; rotas com `meta.hideHeader` /
+       `meta.hideFooter` usam navegação e fechamento próprios (ex.: /empresas) -->
   <SiteHeader v-if="!route.meta.hideHeader" :client-area-url="CLIENT_AREA_URL" />
   <RouterView />
-  <SiteFooter :client-area-url="CLIENT_AREA_URL" />
+  <SiteFooter v-if="!route.meta.hideFooter" :client-area-url="CLIENT_AREA_URL" />
 </template>
