@@ -42,4 +42,4 @@ __screenshots__/
 *.timestamp-*-*.mjs
 
 # Local design skill cache
-.agents/skills/hallmark/
+.agents/
