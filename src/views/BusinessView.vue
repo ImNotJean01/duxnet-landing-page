@@ -380,24 +380,25 @@ watch(
 )
 
 /* ============================================================================
-   Motor Ultra-Leve 120fps (Zero Lag / Zero GC / GPU translate3d):
-   Feixe Reto e Coeso de Fibras Ópticas pré-renderizado + Fótons Diretos
+   Motor 120fps Zero-Lag (Aesthetic Original de 32 Fibras Curvas + Site Inteiro):
+   Spline Catmull-Rom pré-calculada em Float32Array + Batch de 8 strokes + GPU translate3d
    ============================================================================ */
+const pageRootRef = ref<HTMLElement | null>(null)
 const siteFiberCanvasRef = ref<HTMLCanvasElement | null>(null)
 
-interface StraightStrand {
+const CANVAS_PAD = 48
+
+interface CurvedStrand {
   off: number
   isCore: boolean
-  col: string
-  width: number
-  alpha: number
-}
-
-interface StraightPhoton {
-  off: number
-  speed: number
-  phase: number
-  len: number
+  sway: number
+  stepPhase: number
+  waveSpeed: number
+  ph: number
+  colorIdx: number
+  hasPhoton: boolean
+  photonSpeed: number
+  photonPhase: number
 }
 
 const FIBER_PALETTE = [
@@ -410,157 +411,271 @@ const FIBER_PALETTE = [
   '#ffe2df',
 ]
 
-const STRAND_COUNT = 24
-const HALF_BUNDLE_WIDTH = 13
-
-const strands: StraightStrand[] = Array.from({ length: STRAND_COUNT }, (_, idx) => {
-  const off = (idx / (STRAND_COUNT - 1)) * 2 - 1
+// Aesthetic original de 32 fibrinhas ópticas orgânicas (longa exposição), agrupadas por cor
+const rndFiber = seededRandom(17)
+const strands: CurvedStrand[] = Array.from({ length: 32 }, (_, st) => {
+  const off = (st / 31) * 2 - 1
   const isCore = Math.abs(off) < 0.34
-  const colorIndex = isCore ? 5 + (idx % 2) : Math.min(4, Math.floor((1 - Math.abs(off)) * 5))
+  const colorIdx = isCore ? 5 + (st % 2) : Math.min(4, Math.floor((1 - Math.abs(off)) * 5))
   return {
     off,
     isCore,
-    col: FIBER_PALETTE[colorIndex]!,
-    width: isCore ? 1.45 : 1.65,
-    alpha: isCore ? 0.8 : 0.45,
+    sway: rndFiber() < 0.22 ? 0.76 : 0.22,
+    stepPhase: (0.005 + rndFiber() * 0.008) * 9,
+    waveSpeed: 1.35 + rndFiber() * 0.85,
+    ph: rndFiber() * Math.PI * 2,
+    colorIdx,
+    hasPhoton: st % 4 === 0,
+    photonSpeed: 26 + (st % 3) * 6,
+    photonPhase: Math.floor(rndFiber() * 92),
   }
 })
 
-const rndPhoton = seededRandom(19)
-const photons: StraightPhoton[] = Array.from({ length: 6 }, (_, idx) => ({
-  off: ((idx % 5) / 2 - 1) * 0.62,
-  speed: 0.24 + (idx % 3) * 0.07,
-  phase: rndPhoton(),
-  len: 54 + (idx % 3) * 18,
-}))
+const strandsByColor: CurvedStrand[][] = FIBER_PALETTE.map((_, cIdx) =>
+  strands.filter((s) => s.colorIdx === cIdx),
+)
+const photonStrands: CurvedStrand[] = strands.filter((s) => s.hasPhoton)
 
-// Buffer offscreen pré-renderizado 1 única vez no mount/resize (0ms por frame!)
-let staticBeamBuffer: HTMLCanvasElement | null = null
-let cachedW = 0
-let cachedH = 0
-let beamStartX = 0
-let beamStartY = 0
-let beamDx = 0
-let beamDy = 0
-let beamNx = 1
-let beamNy = 0
-let beamTotalLen = 1
+// Geometria pré-computada em Float32Array (recalculada apenas no mount/resize — 0 GC por frame!)
+let spCount = 0
+let spX = new Float32Array(0)
+let spY = new Float32Array(0)
+let spHw = new Float32Array(0)
+let spNx = new Float32Array(0)
+let spNy = new Float32Array(0)
+
+let cachedViewW = 0
+let cachedViewH = 0
+let cachedPageH = 0
 
 let posX = 0
 let posY = 0
 let targetX = 0
 let targetY = 0
+let mouseFlow = 0
+let targetFlow = 0
 
 let rafId = 0
 let elapsed = 0
 let lastTs = 0
 let reduceMotionQuery: MediaQueryList | null = null
+let pageResizeObserver: ResizeObserver | null = null
 
-function rebuildStaticBeam(W: number, H: number) {
-  cachedW = W
-  cachedH = H
+function rebuildSiteSpline(W: number, viewH: number, pageH: number) {
+  cachedViewW = W
+  cachedViewH = viewH
+  cachedPageH = pageH
 
-  if (!staticBeamBuffer) {
-    staticBeamBuffer = document.createElement('canvas')
+  const heroH = Math.max(viewH, 720)
+  const restH = Math.max(pageH - heroH, viewH * 1.6)
+
+  // Mesma curva orgânica do aesthetic original na Hero, continuando em curvas suaves por todo o site
+  const pts: [number, number, number][] = [
+    [-60, heroH * 0.64, 26],
+    [W * 0.22, heroH * 0.72, 32],
+    [W * 0.46, heroH * 0.58, 42],
+    [W * 0.57, heroH * 0.27, 36],
+    [W * 0.79, heroH * 0.16, 44],
+    [W * 0.95, heroH * 0.43, 38],
+    [W * 0.76, heroH * 0.73, 34],
+    // Curva suave descendo para Palco 2 (Topologia Viva)
+    [W * 0.88, heroH * 0.96, 32],
+    [W * 0.54, heroH + restH * 0.1, 36],
+    [W * 0.14, heroH + restH * 0.2, 40],
+    [W * 0.08, heroH + restH * 0.31, 34],
+    [W * 0.34, heroH + restH * 0.39, 36],
+    // Curva suave contornando Palco 3 (Mesa Concierge & Dossiê)
+    [W * 0.76, heroH + restH * 0.47, 40],
+    [W * 0.93, heroH + restH * 0.58, 38],
+    [W * 0.72, heroH + restH * 0.69, 34],
+    [W * 0.28, heroH + restH * 0.77, 38],
+    // Curva final pelo Palco 4 (Operação 7 Dias & Rodapé)
+    [W * 0.11, heroH + restH * 0.85, 34],
+    [W * 0.44, heroH + restH * 0.93, 36],
+    [W * 0.82, heroH + restH * 0.98, 30],
+    [W * 1.05, pageH + 55, 26],
+  ]
+
+  const first = pts[0]!
+  const second = pts[1]!
+  const last = pts[pts.length - 1]!
+  const prevLast = pts[pts.length - 2]!
+  const ext: [number, number, number][] = [
+    [2 * first[0] - second[0], 2 * first[1] - second[1], first[2]],
+    ...pts,
+    [2 * last[0] - prevLast[0], 2 * last[1] - prevLast[1], last[2]],
+  ]
+
+  const rawX: number[] = [first[0]]
+  const rawY: number[] = [first[1]]
+  const rawHw: number[] = [first[2]]
+
+  const knot = (a: [number, number, number], b: [number, number, number]) =>
+    Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1
+
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = ext[i]!
+    const p1 = ext[i + 1]!
+    const p2 = ext[i + 2]!
+    const p3 = ext[i + 3]!
+    const t1 = knot(p0, p1)
+    const t2 = t1 + knot(p1, p2)
+    const t3 = t2 + knot(p2, p3)
+    const steps = Math.max(4, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 13))
+
+    for (let s = 1; s <= steps; s++) {
+      const t = t1 + ((t2 - t1) * s) / steps
+      const at = (ax: 0 | 1) => {
+        const mix = (a: number, b: number, ta: number, tb: number) =>
+          ((tb - t) * a + (t - ta) * b) / (tb - ta)
+        const a1 = mix(p0[ax], p1[ax], 0, t1)
+        const a2 = mix(p1[ax], p2[ax], t1, t2)
+        const a3 = mix(p2[ax], p3[ax], t2, t3)
+        return mix(mix(a1, a2, 0, t2), mix(a2, a3, t1, t3), t1, t2)
+      }
+      const u = s / steps
+      rawX.push(at(0))
+      rawY.push(at(1))
+      rawHw.push(p1[2] + (p2[2] - p1[2]) * u * u * (3 - 2 * u))
+    }
   }
-  staticBeamBuffer.width = W
-  staticBeamBuffer.height = H
 
-  const bctx = staticBeamBuffer.getContext('2d')
-  if (!bctx) return
-  bctx.clearRect(0, 0, W, H)
+  const n = rawX.length
+  spCount = n
+  spX = new Float32Array(n)
+  spY = new Float32Array(n)
+  spHw = new Float32Array(n)
+  spNx = new Float32Array(n)
+  spNy = new Float32Array(n)
 
-  // Trajetória reta, limpa e tencionada atravessando o fundo do site todo de cima a baixo
-  beamStartX = W >= 768 ? W * 0.69 : W * 0.78
-  beamStartY = -40
-  const endX = W >= 768 ? W * 0.61 : W * 0.7
-  const endY = H + 40
-
-  beamDx = endX - beamStartX
-  beamDy = endY - beamStartY
-  beamTotalLen = Math.hypot(beamDx, beamDy) || 1
-  beamNx = -beamDy / beamTotalLen
-  beamNy = beamDx / beamTotalLen
-
-  bctx.lineCap = 'round'
-
-  // Halo central discreto unindo os fios num único tronco reto
-  bctx.beginPath()
-  bctx.moveTo(beamStartX, beamStartY)
-  bctx.lineTo(endX, endY)
-  bctx.strokeStyle = 'rgba(220, 24, 34, 0.10)'
-  bctx.lineWidth = 34
-  bctx.stroke()
-
-  bctx.strokeStyle = 'rgba(245, 42, 52, 0.14)'
-  bctx.lineWidth = 14
-  bctx.stroke()
-
-  // 24 filamentos ópticos retos, paralelos e perfeitamente juntos
-  for (let i = 0; i < strands.length; i++) {
-    const st = strands[i]!
-    const shift = st.off * HALF_BUNDLE_WIDTH
-    const ox = beamNx * shift
-    const oy = beamNy * shift
-
-    bctx.beginPath()
-    bctx.moveTo(beamStartX + ox, beamStartY + oy)
-    bctx.lineTo(endX + ox, endY + oy)
-    bctx.strokeStyle = st.col
-    bctx.globalAlpha = st.alpha
-    bctx.lineWidth = st.width
-    bctx.stroke()
+  for (let i = 0; i < n; i++) {
+    const i0 = i > 0 ? i - 1 : 0
+    const i1 = i < n - 1 ? i + 1 : n - 1
+    const dx = rawX[i1]! - rawX[i0]!
+    const dy = rawY[i1]! - rawY[i0]!
+    const len = Math.hypot(dx, dy) || 1
+    spX[i] = rawX[i]!
+    spY[i] = rawY[i]!
+    spHw[i] = rawHw[i]!
+    spNx[i] = -dy / len
+    spNy[i] = dx / len
   }
-  bctx.globalAlpha = 1
+}
+
+let outX = 0
+let outY = 0
+
+function computeStrandPos(
+  idx: number,
+  st: CurvedStrand,
+  flowTime: number,
+  scrollOffsetY: number,
+) {
+  const d =
+    (st.off * 0.84 + Math.sin(idx * st.stepPhase + st.ph - flowTime * st.waveSpeed) * st.sway) *
+    spHw[idx]!
+  outX = spX[idx]! + spNx[idx]! * d + CANVAS_PAD
+  outY = spY[idx]! + spNy[idx]! * d + scrollOffsetY
 }
 
 function renderFrame(time: number) {
   const canvas = siteFiberCanvasRef.value
   if (!canvas) return
 
-  // Margem extra de 64px (inset -32px) para o translate3d na GPU nunca mostrar borda vazia
-  const W = Math.max((window.innerWidth || 360) + 64, 420)
-  const H = Math.max((window.innerHeight || 540) + 64, 600)
+  const viewW = Math.max(window.innerWidth || 360, 360)
+  const viewH = Math.max(window.innerHeight || 540, 540)
+  const pageH = Math.max(pageRootRef.value?.offsetHeight || 0, viewH * 2.2)
 
-  if (canvas.width !== W || canvas.height !== H || !staticBeamBuffer || W !== cachedW || H !== cachedH) {
-    canvas.width = W
-    canvas.height = H
-    rebuildStaticBeam(W, H)
+  const cw = viewW + CANVAS_PAD * 2
+  const ch = viewH + CANVAS_PAD * 2
+  if (canvas.width !== cw || canvas.height !== ch) {
+    canvas.width = cw
+    canvas.height = ch
+  }
+
+  if (
+    spCount === 0 ||
+    viewW !== cachedViewW ||
+    viewH !== cachedViewH ||
+    Math.abs(pageH - cachedPageH) > 12
+  ) {
+    rebuildSiteSpline(viewW, viewH, pageH)
   }
 
   const ctx = canvas.getContext('2d')
-  if (!ctx || !staticBeamBuffer) return
+  if (!ctx || spCount < 4) return
 
-  ctx.clearRect(0, 0, W, H)
-  ctx.drawImage(staticBeamBuffer, 0, 0)
+  ctx.clearRect(0, 0, cw, ch)
 
-  // Apenas 6 segmentos retos de luz (fótons) por frame (< 0.03ms de CPU!)
+  const scrollY = window.scrollY || 0
+  const scrollOffsetY = CANVAS_PAD - scrollY
+  const minY = scrollY - 120
+  const maxY = scrollY + viewH + 120
+
+  // Encontra apenas a fatia visível na tela atual (~85 pontos) -> 120fps ultra-leve!
+  let visStart = spCount
+  let visEnd = -1
+  for (let i = 0; i < spCount; i++) {
+    const y = spY[i]!
+    if (y >= minY && y <= maxY) {
+      if (i < visStart) visStart = i
+      if (i > visEnd) visEnd = i
+    }
+  }
+  if (visEnd <= visStart) return
+
+  const fromIdx = Math.max(0, visStart - 3)
+  const toIdx = Math.min(spCount - 1, visEnd + 3)
+  const flowTime = time + mouseFlow
+
   ctx.lineCap = 'round'
-  ctx.strokeStyle = '#ffe8e5'
-  ctx.lineWidth = 2.2
-  ctx.globalAlpha = 0.9
+  ctx.lineJoin = 'round'
 
-  const ux = beamDx / beamTotalLen
-  const uy = beamDy / beamTotalLen
-
-  for (let i = 0; i < photons.length; i++) {
-    const ph = photons[i]!
-    const prog = (time * ph.speed + ph.phase) % 1
-    const dist = prog * (beamTotalLen + ph.len) - ph.len
-    const shift = ph.off * HALF_BUNDLE_WIDTH
-    const ox = beamNx * shift
-    const oy = beamNy * shift
-
-    const x0 = beamStartX + ux * dist + ox
-    const y0 = beamStartY + uy * dist + oy
-    const x1 = x0 + ux * ph.len
-    const y1 = y0 + uy * ph.len
+  // 1. Apenas 7 strokes agrupados por cor para desenhar todas as 32 fibras curvas!
+  for (let cIdx = 0; cIdx < FIBER_PALETTE.length; cIdx++) {
+    const group = strandsByColor[cIdx]!
+    if (group.length === 0) continue
+    const isCoreColor = cIdx >= 5
 
     ctx.beginPath()
-    ctx.moveTo(x0, y0)
-    ctx.lineTo(x1, y1)
+    for (let g = 0; g < group.length; g++) {
+      const st = group[g]!
+      for (let i = fromIdx; i <= toIdx; i++) {
+        computeStrandPos(i, st, flowTime, scrollOffsetY)
+        if (i === fromIdx) ctx.moveTo(outX, outY)
+        else ctx.lineTo(outX, outY)
+      }
+    }
+    ctx.strokeStyle = FIBER_PALETTE[cIdx]!
+    ctx.globalAlpha = isCoreColor ? 0.76 : 0.44
+    ctx.lineWidth = isCoreColor ? 1.5 : 1.85
     ctx.stroke()
   }
+
+  // 2. 1 único stroke agrupado para os pulsos fotônicos percorrendo as curvas em todas as seções
+  const PHOTON_CYCLE = 92
+  const PHOTON_LEN = 7
+  ctx.beginPath()
+  for (let p = 0; p < photonStrands.length; p++) {
+    const st = photonStrands[p]!
+    const shift = Math.floor(time * st.photonSpeed + st.photonPhase) % PHOTON_CYCLE
+    const firstHead = fromIdx - ((fromIdx - shift + PHOTON_CYCLE * 100) % PHOTON_CYCLE)
+
+    for (let head = firstHead; head <= toIdx; head += PHOTON_CYCLE) {
+      const s0 = Math.max(fromIdx, head)
+      const s1 = Math.min(toIdx, head + PHOTON_LEN)
+      if (s1 <= s0) continue
+      for (let k = s0; k <= s1; k++) {
+        computeStrandPos(k, st, flowTime, scrollOffsetY)
+        if (k === s0) ctx.moveTo(outX, outY)
+        else ctx.lineTo(outX, outY)
+      }
+    }
+  }
+  ctx.strokeStyle = '#ffe5e2'
+  ctx.globalAlpha = 0.95
+  ctx.lineWidth = 2.6
+  ctx.stroke()
 
   ctx.globalAlpha = 1
 }
@@ -570,10 +685,11 @@ function tick(now: number) {
   lastTs = now
   elapsed += dt
 
-  // Resposta direta, reta e instantânea via interpolação exponencial leve + GPU translate3d
-  const follow = 1 - Math.exp(-dt * 14)
+  // Acompanhamento direto, responsivo e levinho na direção do mouse via GPU translate3d
+  const follow = 1 - Math.exp(-dt * 10.5)
   posX += (targetX - posX) * follow
   posY += (targetY - posY) * follow
+  mouseFlow += (targetFlow - mouseFlow) * follow
 
   if (siteFiberCanvasRef.value) {
     siteFiberCanvasRef.value.style.transform = `translate3d(${posX.toFixed(2)}px, ${posY.toFixed(2)}px, 0)`
@@ -596,14 +712,16 @@ function syncAnimationLoop() {
 function onWindowPointerMove(event: PointerEvent) {
   const vw = Math.max(window.innerWidth, 1)
   const vh = Math.max(window.innerHeight, 1)
-  // Movimento direto e contido no sentido exato do mouse (±20px X, ±14px Y)
-  targetX = (event.clientX / vw - 0.5) * 40
-  targetY = (event.clientY / vh - 0.5) * 28
+  const nx = event.clientX / vw - 0.5
+  const ny = event.clientY / vh - 0.5
+  // Todas as fibras curvas deslizam juntas e suaves no sentido do mouse (±36px X, ±26px Y)
+  targetX = nx * 72
+  targetY = ny * 52
+  targetFlow = (nx + ny) * 0.55
 }
 
 function onWindowResize() {
-  cachedW = 0
-  cachedH = 0
+  cachedViewW = 0
   renderFrame(elapsed)
 }
 
@@ -620,6 +738,14 @@ onMounted(() => {
   window.addEventListener('resize', onWindowResize, { passive: true })
   window.addEventListener('blur', onWindowBlur)
 
+  pageResizeObserver = new ResizeObserver(() => {
+    const newH = pageRootRef.value?.offsetHeight || 0
+    if (Math.abs(newH - cachedPageH) > 12) {
+      cachedPageH = 0
+    }
+  })
+  if (pageRootRef.value) pageResizeObserver.observe(pageRootRef.value)
+
   renderFrame(0)
   syncAnimationLoop()
   applyRouteHash(route.hash)
@@ -632,15 +758,16 @@ onUnmounted(() => {
   window.removeEventListener('pointermove', onWindowPointerMove)
   window.removeEventListener('resize', onWindowResize)
   window.removeEventListener('blur', onWindowBlur)
+  pageResizeObserver?.disconnect()
 })
 </script>
 
 <template>
-  <main class="corp-world relative overflow-x-clip">
+  <main ref="pageRootRef" class="corp-world relative overflow-x-clip">
     <canvas
       ref="siteFiberCanvasRef"
       aria-hidden="true"
-      class="pointer-events-none fixed -inset-8 z-0 h-[calc(100%+4rem)] w-[calc(100%+4rem)] will-change-transform"
+      class="pointer-events-none fixed -inset-12 z-0 h-[calc(100%+6rem)] w-[calc(100%+6rem)] will-change-transform"
     />
 
     <SectionProgressRail :sections="railSections" />
