@@ -326,9 +326,7 @@ function scrollToId(id: string) {
 
 function selectScenario(spec: ScenarioSpec, jumpToConcierge = false) {
   activeScenarioKey.value = spec.key
-  targetLift = spec.lift
-  spawnRipple(0.52, spec.lift >= 0 ? 22 : -22)
-  spawnPhotonBurst(0.52, 4)
+  targetLift = spec.lift * 0.55
   selectedArteries.value = [...spec.arteries]
   const firstTopo = spec.arteries.find((key): key is TopologyNodeKey => key !== 'eventos')
   if (firstTopo) activeNodeKey.value = firstTopo
@@ -383,13 +381,11 @@ watch(
 )
 
 /* ============================================================================
-   Motor gráfico 60fps: Feixe Vivo de 32 Fios de Fibra Óptica + Seda Obsidian
-   (Catmull-Rom centrípeta + mola amortecida de 2ª ordem OMEGA=4.9, ZETA=0.96)
+   Motor gráfico 60fps: Feixe Coeso de 32 Fios de Fibra Óptica pelo Site Todo
+   (Todas as fibras unidas, deslizando suavemente no sentido do mouse)
    ============================================================================ */
-const heroSectionRef = ref<HTMLElement | null>(null)
-const heroCanvasRef = ref<HTMLCanvasElement | null>(null)
-const topoSilkRef = ref<HTMLCanvasElement | null>(null)
-const conciergeSilkRef = ref<HTMLCanvasElement | null>(null)
+const pageRootRef = ref<HTMLElement | null>(null)
+const siteFiberCanvasRef = ref<HTMLCanvasElement | null>(null)
 
 interface FiberStrand {
   off: number
@@ -403,18 +399,12 @@ interface FiberStrand {
   photonOffset: number
 }
 
-interface SilkRibbon {
-  yBase: number
-  amp: number
-  phase: number
-  thick: number
-}
-
-interface SilkLayer {
-  canvas: HTMLCanvasElement
-  ribbons: SilkRibbon[]
-  w: number
-  h: number
+interface SiteCurvePoint {
+  x: number
+  y: number
+  hw: number
+  nx: number
+  ny: number
 }
 
 const FIBER_PALETTE = [
@@ -427,20 +417,21 @@ const FIBER_PALETTE = [
   '#ffe2df',
 ]
 
+// 32 fios mantidos coesos (sway contido entre 0.045 e 0.115, sem fios soltos escapando)
 const rndFiber = seededRandom(17)
 const strands: FiberStrand[] = Array.from({ length: 32 }, (_, st) => {
   const off = (st / 31) * 2 - 1
-  const isCore = Math.abs(off) < 0.34
+  const isCore = Math.abs(off) < 0.36
   const colorIndex = isCore ? 5 + (st % 2) : Math.min(4, Math.floor((1 - Math.abs(off)) * 5))
   return {
     off,
     isCore,
-    sway: rndFiber() < 0.22 ? 0.85 : 0.22,
-    freq: 0.005 + rndFiber() * 0.008,
+    sway: 0.045 + rndFiber() * 0.07,
+    freq: 0.004 + rndFiber() * 0.005,
     ph: rndFiber() * Math.PI * 2,
     col: FIBER_PALETTE[colorIndex]!,
-    hasPhoton: st % 5 === 0,
-    photonSpeed: 0.22 + (st % 4) * 0.07,
+    hasPhoton: st % 3 === 0,
+    photonSpeed: 0.045 + (st % 4) * 0.014,
     photonOffset: rndFiber(),
   }
 })
@@ -451,107 +442,57 @@ let velX = 0
 let velY = 0
 let targetX = 0
 let targetY = 0
+let cursorScreenY = 360
+let smoothCursorY = 360
 let scenarioLift = 0
 let targetLift = 0
 let velLift = 0
-
-// Campo óptico-magnético local do cursor (mola rápida 2ª ordem + ondas transversais)
-let pointerTargetX = 0
-let pointerTargetY = 0
-let cursorX = 0
-let cursorY = 0
-let cursorVelX = 0
-let cursorVelY = 0
-let pointerInside = false
-let pointerPresence = 0
-let pointerKinetic = 0
-let lastClosestDist = 9999
-let lastClosestRatio = 0.5
-let lastClosestNx = 0
-let lastClosestNy = 1
-let lastPluckAt = -10
-
-interface FiberRipple {
-  centerRatio: number
-  amp: number
-  age: number
-}
-
-interface BurstPhoton {
-  strandIdx: number
-  pos: number
-  speed: number
-  life: number
-  maxLife: number
-}
-
-interface DeformedCurvePoint {
-  x: number
-  y: number
-  hw: number
-  nx: number
-  ny: number
-  heat: number
-}
-
-const ripples: FiberRipple[] = []
-const burstPhotons: BurstPhoton[] = []
-let burstSeed = 0
-
-function spawnRipple(centerRatio: number, amp: number) {
-  if (ripples.length >= 6) ripples.shift()
-  ripples.push({
-    centerRatio: Math.max(0.05, Math.min(0.95, centerRatio)),
-    amp: Math.max(-40, Math.min(40, amp)),
-    age: 0,
-  })
-}
-
-function spawnPhotonBurst(centerRatio: number, count = 3) {
-  for (let i = 0; i < count; i++) {
-    if (burstPhotons.length >= 16) burstPhotons.shift()
-    burstSeed = (burstSeed + 7) % strands.length
-    const dir = i % 2 === 0 ? 1 : -1
-    const speedMag = 0.34 + (i % 3) * 0.11
-    burstPhotons.push({
-      strandIdx: burstSeed,
-      pos: Math.max(0.04, Math.min(0.96, centerRatio)),
-      speed: dir * speedMag,
-      life: 0,
-      maxLife: 0.95 + (i % 2) * 0.25,
-    })
-  }
-}
+let cachedPageHeight = 3200
 
 let rafId = 0
 let elapsed = 0
 let lastTs = 0
-let inViewport = true
 let reduceMotionQuery: MediaQueryList | null = null
 let resizeObserver: ResizeObserver | null = null
-let visibilityObserver: IntersectionObserver | null = null
-let silkLayers: SilkLayer[] = []
 
-function makeSilkRibbons(seed: number, count: number): SilkRibbon[] {
-  const rnd = seededRandom(seed)
-  return Array.from({ length: count }, (_, i) => ({
-    yBase: (i + 0.5) / count,
-    amp: 45 + rnd() * 55,
-    phase: rnd() * Math.PI * 2,
-    thick: 38 + rnd() * 34,
-  }))
+function updatePageMetrics() {
+  if (pageRootRef.value) {
+    cachedPageHeight = Math.max(pageRootRef.value.offsetHeight, window.innerHeight * 2.4)
+  }
 }
 
-function buildHeroCurve(W: number, H: number, sx: number, sy: number, lift: number) {
+function buildFullSiteCurve(
+  W: number,
+  viewH: number,
+  pageH: number,
+  sx: number,
+  sy: number,
+  lift: number,
+): SiteCurvePoint[] {
+  const heroH = Math.max(viewH, 740)
+  const restH = Math.max(pageH - heroH, viewH * 1.6)
+
+  // Cabo único e contínuo do topo até o rodapé, movendo-se como conjunto no sentido do mouse (+sx, +sy)
   const pts: [number, number, number][] = [
-    [-60, H * 0.64 + lift * 0.4 - sy * 0.18, 26],
-    [W * 0.22 + sx * 0.32, H * 0.72 - lift * 0.5 + sy * 0.52, 32],
-    [W * 0.46 + sx * 0.72, H * 0.58 + sy * 0.88, 42],
-    [W * 0.57 + sx * 0.95, H * 0.27 + lift * 0.65 + sy * 0.78, 36],
-    [W * 0.79 + sx * 0.58, H * 0.16 - lift * 0.35 + sy * 0.42, 46],
-    [W * 0.95 + sx * 0.3, H * 0.43 + sy * 0.5, 38],
-    [W * 0.76 + sx * 0.42, H * 0.73 - lift * 0.4 + sy * 0.34, 34],
-    [W * 1.05, H * 0.84 - sy * 0.15, 28],
+    [-55, heroH * 0.6 + lift * 0.25 + sy * 0.55, 16],
+    [W * 0.24 + sx * 0.75, heroH * 0.69 - lift * 0.3 + sy * 0.8, 19],
+    [W * 0.52 + sx * 0.95, heroH * 0.5 + sy * 0.95, 22],
+    [W * 0.63 + sx * 1.0, heroH * 0.26 + lift * 0.38 + sy * 0.9, 20],
+    [W * 0.83 + sx * 0.85, heroH * 0.19 - lift * 0.2 + sy * 0.75, 23],
+    [W * 0.93 + sx * 0.75, heroH * 0.5 + sy * 0.8, 20],
+    [W * 0.77 + sx * 0.9, heroH * 0.84 + sy * 0.85, 19],
+    // Palco 2 — Topologia Viva
+    [W * 0.48 + sx * 0.95, heroH + restH * 0.11 + sy * 0.9, 20],
+    [W * 0.13 + sx * 0.85, heroH + restH * 0.23 + sy * 0.85, 22],
+    [W * 0.21 + sx * 0.9, heroH + restH * 0.36 + sy * 0.9, 19],
+    // Palco 3 — Mesa Concierge & Dossiê
+    [W * 0.74 + sx * 0.95, heroH + restH * 0.49 + sy * 0.95, 21],
+    [W * 0.88 + sx * 0.85, heroH + restH * 0.62 + sy * 0.85, 22],
+    [W * 0.45 + sx * 0.95, heroH + restH * 0.74 + sy * 0.9, 19],
+    // Palco 4 — Operação 7 Dias & Rodapé
+    [W * 0.15 + sx * 0.85, heroH + restH * 0.85 + sy * 0.85, 21],
+    [W * 0.58 + sx * 0.9, heroH + restH * 0.94 + sy * 0.8, 18],
+    [W * 1.04, pageH + 55 + sy * 0.5, 15],
   ]
 
   const first = pts[0]!
@@ -576,7 +517,7 @@ function buildHeroCurve(W: number, H: number, sx: number, sy: number, lift: numb
     const t1 = knot(p0, p1)
     const t2 = t1 + knot(p1, p2)
     const t3 = t2 + knot(p2, p3)
-    const steps = Math.max(4, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 8))
+    const steps = Math.max(5, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 12))
 
     for (let s = 1; s <= steps; s++) {
       const t = t1 + ((t2 - t1) * s) / steps
@@ -607,371 +548,161 @@ function buildHeroCurve(W: number, H: number, sx: number, sy: number, lift: numb
   })
 }
 
-function strandPointAt(
-  p: DeformedCurvePoint,
-  st: FiberStrand,
-  idx: number,
-  time: number,
-): [number, number] {
-  const localSway = st.sway * (1 + p.heat * 1.25)
-  const flutterSpeed = 0.8 + p.heat * 1.4
-  const d =
-    (st.off * 0.84 + Math.sin(idx * st.freq * 6 + st.ph + time * flutterSpeed) * localSway) * p.hw
-  return [p.x + p.nx * d, p.y + p.ny * d]
-}
+function drawSiteBackground(time: number) {
+  const canvas = siteFiberCanvasRef.value
+  const ctx = canvas?.getContext('2d')
+  if (!canvas || !ctx) return
 
-function drawHeroStage(time: number) {
-  const hc = heroCanvasRef.value
-  const hctx = hc?.getContext('2d')
-  if (!hc || !hctx || !hc.parentElement) return
-
-  const rect = hc.parentElement.getBoundingClientRect()
-  const W = Math.max(Math.round(rect.width), 360)
-  const H = Math.max(Math.round(rect.height), 540)
+  const W = Math.max(window.innerWidth || 360, 360)
+  const H = Math.max(window.innerHeight || 540, 540)
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
   const targetW = Math.round(W * dpr)
   const targetH = Math.round(H * dpr)
-  if (hc.width !== targetW || hc.height !== targetH) {
-    hc.width = targetW
-    hc.height = targetH
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW
+    canvas.height = targetH
   }
-  hctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  hctx.clearRect(0, 0, W, H)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, W, H)
 
-  // 1. Ondas de seda obsidian com paralaxe inversa de profundidade
-  const silkShiftX = -springX * 0.18
-  const silkShiftY = -springY * 0.15
-  for (let rb = 0; rb < 5; rb++) {
-    const depth = 0.6 + rb * 0.15
-    const y0 = 85 + rb * 130 + Math.sin(time * 0.45 + rb) * 16 + silkShiftY * depth
-    const xOff = silkShiftX * depth
-    hctx.beginPath()
-    hctx.moveTo(-60 + xOff, y0 + 100)
-    hctx.bezierCurveTo(
-      W * 0.28 + xOff,
-      y0 - 65,
-      W * 0.64 + xOff,
-      y0 + 135,
-      W + 60 + xOff,
-      y0 - 35,
+  const scrollY = window.scrollY || 0
+  const pageH = Math.max(cachedPageHeight, H * 2.2)
+
+  // 1. Ondas de seda obsidian sutis por todo o fundo da viewport
+  const silkX = springX * 0.32
+  const silkY = springY * 0.28 - (scrollY * 0.14) % 160
+  for (let rb = 0; rb < 6; rb++) {
+    const y0 = -40 + rb * (H * 0.23) + Math.sin(time * 0.4 + rb * 1.1) * 14 + silkY
+    ctx.beginPath()
+    ctx.moveTo(-60 + silkX, y0 + 95)
+    ctx.bezierCurveTo(
+      W * 0.28 + silkX,
+      y0 - 60,
+      W * 0.65 + silkX,
+      y0 + 130,
+      W + 60 + silkX,
+      y0 - 30,
     )
-    hctx.lineTo(W + 60 + xOff, y0 + 20)
-    hctx.bezierCurveTo(
-      W * 0.64 + xOff,
-      y0 + 190,
-      W * 0.28 + xOff,
-      y0 - 10,
-      -60 + xOff,
-      y0 + 150,
+    ctx.lineTo(W + 60 + silkX, y0 + 24)
+    ctx.bezierCurveTo(
+      W * 0.65 + silkX,
+      y0 + 184,
+      W * 0.28 + silkX,
+      y0 - 6,
+      -60 + silkX,
+      y0 + 146,
     )
-    hctx.closePath()
-    const gW = hctx.createLinearGradient(0, y0 - 60, W, y0 + 160)
+    ctx.closePath()
+    const gW = ctx.createLinearGradient(0, y0 - 60, W, y0 + 160)
     gW.addColorStop(0, '#0d0d12')
-    gW.addColorStop(0.5, '#1b1b23')
-    gW.addColorStop(1, '#121218')
-    hctx.globalAlpha = 0.65
-    hctx.fillStyle = gW
-    hctx.fill()
+    gW.addColorStop(0.5, '#191922')
+    gW.addColorStop(1, '#101016')
+    ctx.globalAlpha = 0.6
+    ctx.fillStyle = gW
+    ctx.fill()
   }
-  hctx.globalAlpha = 1
+  ctx.globalAlpha = 1
 
-  // 2. Deformação física por refração magnética do cursor + ondas transversais (harp-pluck)
-  const baseCurve = buildHeroCurve(W, H, springX, springY, scenarioLift)
-  const totalPts = baseCurve.length
-  const FIELD_RADIUS = 285
+  // 2. Cabo coeso de 32 fibras ópticas atravessando o site inteiro (projetado na viewport)
+  const fullCurve = buildFullSiteCurve(W, H, pageH, springX, springY, scenarioLift)
+  const totalPts = fullCurve.length
 
-  let minDist = 9999
-  let closestX = 0
-  let closestY = 0
-  let closestRatio = 0.5
-  let closestNx = 0
-  let closestNy = 1
-  let heatStart = totalPts
-  let heatEnd = -1
-  let peakHeat = 0
+  // Recorta apenas os pontos visíveis na viewport atual (com margem de 140px) para 60fps leves
+  let visStart = totalPts
+  let visEnd = -1
+  const screenCurve: SiteCurvePoint[] = new Array(totalPts)
 
-  const curve: DeformedCurvePoint[] = new Array(totalPts)
   for (let i = 0; i < totalPts; i++) {
-    const p = baseCurve[i]!
-    const ratio = i / Math.max(1, totalPts - 1)
-    const dx = cursorX - p.x
-    const dy = cursorY - p.y
-    const dist = Math.hypot(dx, dy)
+    const p = fullCurve[i]!
+    const sy = p.y - scrollY
+    // Acompanhamento suave extra na faixa vertical próxima ao mouse (todas as fibras juntas!)
+    const dyBand = (sy - smoothCursorY) / 420
+    const bandWeight = Math.exp(-(dyBand * dyBand))
+    const px = p.x + springX * 0.34 * bandWeight
+    const py = sy + springY * 0.34 * bandWeight
 
-    if (dist < minDist) {
-      minDist = dist
-      closestX = p.x
-      closestY = p.y
-      closestRatio = ratio
-      closestNx = p.nx
-      closestNy = p.ny
-    }
-
-    const u = pointerPresence * Math.max(0, 1 - dist / FIELD_RADIUS)
-    const influence = u * u * (3 - 2 * u)
-
-    // Atração/refração magnética perpendicular + empurrão cinético da velocidade do mouse
-    let normalShift = 0
-    let tangentShift = 0
-    if (influence > 0.001) {
-      const nDot = dx * p.nx + dy * p.ny
-      const tx = p.ny
-      const ty = -p.nx
-      const tDot = dx * tx + dy * ty
-      const vDot = cursorVelX * p.nx + cursorVelY * p.ny
-
-      const magneticPull = Math.tanh(nDot / 90) * 52 * influence
-      const kineticPush = Math.max(-34, Math.min(34, vDot * 0.036)) * influence
-      normalShift += magneticPull + kineticPush
-      tangentShift = Math.tanh(tDot / 130) * 18 * influence
-    }
-
-    // Propagação de ondas transversais ao "dedilhar" o feixe com o cursor
-    let rippleShift = 0
-    for (let rIdx = 0; rIdx < ripples.length; rIdx++) {
-      const rp = ripples[rIdx]!
-      const travel = rp.age * 0.56
-      const dA = ratio - (rp.centerRatio + travel)
-      const dB = ratio - (rp.centerRatio - travel)
-      const env = Math.exp(-(dA * dA) / 0.0045) + Math.exp(-(dB * dB) / 0.0045)
-      const carrier = Math.cos((ratio - rp.centerRatio) * 38)
-      rippleShift += env * carrier * rp.amp * Math.exp(-rp.age * 2.4)
-    }
-
-    // Bordas ancoradas fora da tela não soltam das extremidades
-    const edgePin = Math.sin(Math.PI * Math.min(1, Math.max(0, ratio)))
-    const pinWeight = Math.min(1, edgePin * 1.65)
-    const totalNormal = (normalShift + rippleShift) * pinWeight
-    const totalTangent = tangentShift * pinWeight
-
-    const tx = p.ny
-    const ty = -p.nx
-    const defX = p.x + p.nx * totalNormal + tx * totalTangent
-    const defY = p.y + p.ny * totalNormal + ty * totalTangent
-
-    // Abertura prismática dos 32 fios e aquecimento óptico local
-    const localHw = p.hw * (1 + influence * (0.82 + pointerKinetic * 0.45))
-    const heat = Math.min(
-      1,
-      influence * (1.12 + pointerKinetic * 0.35) + Math.min(0.32, Math.abs(rippleShift) / 30),
-    )
-
-    if (heat > 0.07) {
-      if (i < heatStart) heatStart = i
-      if (i > heatEnd) heatEnd = i
-      if (heat > peakHeat) peakHeat = heat
-    }
-
-    if (dist === minDist) {
-      closestX = defX
-      closestY = defY
-    }
-
-    curve[i] = {
-      x: defX,
-      y: defY,
-      hw: localHw,
+    screenCurve[i] = {
+      x: px,
+      y: py,
+      hw: p.hw,
       nx: p.nx,
       ny: p.ny,
-      heat,
+    }
+
+    if (py >= -140 && py <= H + 140) {
+      if (i < visStart) visStart = i
+      if (i > visEnd) visEnd = i
     }
   }
 
-  lastClosestDist = minDist
-  lastClosestRatio = closestRatio
-  lastClosestNx = closestNx
-  lastClosestNy = closestNy
+  if (visEnd <= visStart) return
+  const drawFrom = Math.max(0, visStart - 2)
+  const drawTo = Math.min(totalPts - 1, visEnd + 2)
 
-  // 3. Halo cáustico de acoplamento óptico entre o mouse e o feixe
-  const closestU = pointerPresence * Math.max(0, 1 - minDist / (FIELD_RADIUS * 1.05))
-  const closestInfluence = closestU * closestU * (3 - 2 * closestU)
-
-  if (pointerPresence > 0.01) {
-    const cursorAura = hctx.createRadialGradient(cursorX, cursorY, 0, cursorX, cursorY, 210)
-    cursorAura.addColorStop(0, `rgba(255, 48, 58, ${(0.085 * pointerPresence).toFixed(3)})`)
-    cursorAura.addColorStop(0.55, `rgba(190, 14, 24, ${(0.03 * pointerPresence).toFixed(3)})`)
-    cursorAura.addColorStop(1, 'rgba(11, 11, 15, 0)')
-    hctx.fillStyle = cursorAura
-    hctx.beginPath()
-    hctx.arc(cursorX, cursorY, 210, 0, Math.PI * 2)
-    hctx.fill()
+  // Halo rubi suave mantendo o feixe visualmente unido como um único tronco óptico
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  for (let i = drawFrom; i <= drawTo; i++) {
+    const p = screenCurve[i]!
+    if (i === drawFrom) ctx.moveTo(p.x, p.y)
+    else ctx.lineTo(p.x, p.y)
   }
+  ctx.strokeStyle = 'rgba(220, 24, 34, 0.11)'
+  ctx.lineWidth = 38
+  ctx.stroke()
 
-  if (closestInfluence > 0.02) {
-    const bloomR = 115 + closestInfluence * 105 + pointerKinetic * 35
-    const caustic = hctx.createRadialGradient(closestX, closestY, 0, closestX, closestY, bloomR)
-    caustic.addColorStop(0, `rgba(255, 215, 210, ${(0.22 * closestInfluence).toFixed(3)})`)
-    caustic.addColorStop(0.28, `rgba(255, 46, 56, ${(0.26 * closestInfluence).toFixed(3)})`)
-    caustic.addColorStop(0.68, `rgba(155, 10, 20, ${(0.09 * closestInfluence).toFixed(3)})`)
-    caustic.addColorStop(1, 'rgba(11, 11, 15, 0)')
-    hctx.fillStyle = caustic
-    hctx.beginPath()
-    hctx.arc(closestX, closestY, bloomR, 0, Math.PI * 2)
-    hctx.fill()
+  ctx.strokeStyle = 'rgba(245, 42, 52, 0.14)'
+  ctx.lineWidth = 18
+  ctx.stroke()
 
-    // Arco sutil de acoplamento laser quando o cursor chega perto dos fios
-    if (closestInfluence > 0.16) {
-      const bridgeGrad = hctx.createLinearGradient(cursorX, cursorY, closestX, closestY)
-      const bridgeAlpha = (closestInfluence - 0.16) * 0.42
-      bridgeGrad.addColorStop(0, `rgba(255, 180, 175, ${(bridgeAlpha * 0.55).toFixed(3)})`)
-      bridgeGrad.addColorStop(1, `rgba(255, 232, 228, ${bridgeAlpha.toFixed(3)})`)
-      hctx.strokeStyle = bridgeGrad
-      hctx.lineWidth = 1.4 + closestInfluence * 1.4
-      hctx.beginPath()
-      const midX = (cursorX + closestX) * 0.5 + closestNx * 12
-      const midY = (cursorY + closestY) * 0.5 + closestNy * 12
-      hctx.moveTo(cursorX, cursorY)
-      hctx.quadraticCurveTo(midX, midY, closestX, closestY)
-      hctx.stroke()
-    }
-  }
-
-  // 4. Feixe vivo de 32 fios de fibra óptica + ignição incandescente sob o cursor
-  hctx.lineCap = 'round'
-  hctx.lineJoin = 'round'
-
+  // 32 fios juntos e alinhados
   for (const st of strands) {
-    hctx.beginPath()
-    for (let i = 0; i < totalPts; i++) {
-      const p = curve[i]!
-      const [px, py] = strandPointAt(p, st, i, time)
-      if (i === 0) hctx.moveTo(px, py)
-      else hctx.lineTo(px, py)
+    ctx.beginPath()
+    for (let i = drawFrom; i <= drawTo; i++) {
+      const p = screenCurve[i]!
+      const d = (st.off * 0.82 + Math.sin(i * st.freq * 6 + st.ph + time * 0.65) * st.sway) * p.hw
+      const px = p.x + p.nx * d
+      const py = p.y + p.ny * d
+      if (i === drawFrom) ctx.moveTo(px, py)
+      else ctx.lineTo(px, py)
     }
-    hctx.strokeStyle = st.col
-    hctx.globalAlpha = st.isCore ? 0.76 : 0.44
-    hctx.lineWidth = st.isCore ? 1.55 : 1.9
-    hctx.stroke()
+    ctx.strokeStyle = st.col
+    ctx.globalAlpha = st.isCore ? 0.78 : 0.46
+    ctx.lineWidth = st.isCore ? 1.5 : 1.75
+    ctx.stroke()
   }
 
-  // Passada aditiva de plasma óptico apenas na janela aquecida pelo cursor/ondas
-  if (heatEnd > heatStart && peakHeat > 0.07) {
-    const startIdx = Math.max(0, heatStart - 2)
-    const endIdx = Math.min(totalPts - 1, heatEnd + 2)
-    hctx.save()
-    hctx.globalCompositeOperation = 'lighter'
-
-    for (let sIdx = 0; sIdx < strands.length; sIdx++) {
-      const st = strands[sIdx]!
-      if (!st.isCore && sIdx % 2 !== 0) continue
-      hctx.beginPath()
-      for (let i = startIdx; i <= endIdx; i++) {
-        const p = curve[i]!
-        const [px, py] = strandPointAt(p, st, i, time)
-        if (i === startIdx) hctx.moveTo(px, py)
-        else hctx.lineTo(px, py)
-      }
-      hctx.strokeStyle = st.isCore ? '#fff3f0' : '#ff5962'
-      hctx.globalAlpha = Math.min(0.75, peakHeat * (st.isCore ? 0.56 : 0.34))
-      hctx.lineWidth = st.isCore ? 2.05 : 1.75
-      hctx.stroke()
-    }
-    hctx.restore()
-  }
-
-  // 5. Pacotes fotônicos contínuos + rajadas interativas disparadas pelo cursor
-  if (totalPts > 14) {
+  // Pulsos fotônicos percorrendo continuamente toda a extensão do site
+  if (totalPts > 18) {
     for (const st of strands) {
       if (!st.hasPhoton) continue
       const prog = (time * st.photonSpeed + st.photonOffset) % 1
-      const idx = Math.floor(prog * (totalPts - 9))
-      const centerPt = curve[Math.min(totalPts - 1, idx + 3)]!
-      const boost = centerPt.heat
-      const segLen = boost > 0.2 ? 9 : 7
+      const idx = Math.floor(prog * (totalPts - 10))
+      if (idx + 8 < drawFrom || idx > drawTo) continue
 
-      hctx.beginPath()
-      for (let k = idx; k < Math.min(totalPts, idx + segLen); k++) {
-        const pk = curve[k]!
-        const [xk, yk] = strandPointAt(pk, st, k, time)
-        if (k === idx) hctx.moveTo(xk, yk)
-        else hctx.lineTo(xk, yk)
-      }
-      hctx.strokeStyle = boost > 0.25 ? '#ffffff' : '#ffe5e2'
-      hctx.globalAlpha = 0.95
-      hctx.lineWidth = 2.6 + boost * 1.3
-      hctx.stroke()
-    }
+      const segStart = Math.max(drawFrom, idx)
+      const segEnd = Math.min(drawTo, idx + 7)
+      if (segEnd <= segStart) continue
 
-    // Fótons de rajada gerados ao cortar/tocar o feixe com o mouse
-    if (burstPhotons.length > 0) {
-      hctx.save()
-      hctx.globalCompositeOperation = 'lighter'
-      for (const bp of burstPhotons) {
-        const st = strands[bp.strandIdx]
-        if (!st) continue
-        const fade = Math.sin(Math.PI * Math.min(1, bp.life / bp.maxLife))
-        const headIdx = Math.floor(bp.pos * (totalPts - 1))
-        const tailSpan = bp.speed >= 0 ? -8 : 8
-        const fromIdx = Math.max(0, Math.min(totalPts - 1, Math.min(headIdx, headIdx + tailSpan)))
-        const toIdx = Math.max(0, Math.min(totalPts - 1, Math.max(headIdx, headIdx + tailSpan)))
-        if (toIdx <= fromIdx) continue
-
-        hctx.beginPath()
-        for (let k = fromIdx; k <= toIdx; k++) {
-          const pk = curve[k]!
-          const [xk, yk] = strandPointAt(pk, st, k, time)
-          if (k === fromIdx) hctx.moveTo(xk, yk)
-          else hctx.lineTo(xk, yk)
-        }
-        hctx.strokeStyle = '#fff6f4'
-        hctx.globalAlpha = Math.max(0, Math.min(0.95, fade * 0.92))
-        hctx.lineWidth = 3.1
-        hctx.stroke()
-      }
-      hctx.restore()
-    }
-  }
-
-  hctx.globalAlpha = 1
-}
-
-function drawSilkLayers(time: number) {
-  for (const layer of silkLayers) {
-    const parent = layer.canvas.parentElement
-    if (!parent) continue
-    const rect = parent.getBoundingClientRect()
-    const cw = Math.max(Math.round(rect.width), 360)
-    const ch = Math.max(Math.round(rect.height), 420)
-    if (cw !== layer.w || ch !== layer.h) {
-      layer.w = cw
-      layer.h = ch
-      layer.canvas.width = Math.round(cw * 0.45)
-      layer.canvas.height = Math.round(ch * 0.45)
-    }
-    const ctx = layer.canvas.getContext('2d')
-    if (!ctx) continue
-    const w = layer.canvas.width
-    const h = layer.canvas.height
-    ctx.clearRect(0, 0, w, h)
-
-    layer.ribbons.forEach((rb, idx) => {
-      const y = rb.yBase * h
-      const s1 = Math.sin(time * 0.55 + rb.phase) * (rb.amp * 0.45)
-      const s2 = Math.cos(time * 0.45 + rb.phase * 1.4) * (rb.amp * 0.45)
-      const th = rb.thick * 0.45
       ctx.beginPath()
-      ctx.moveTo(-20, y + 36 + s1)
-      ctx.bezierCurveTo(w * 0.32, y - 50 + s2, w * 0.68, y + 60 - s1, w + 20, y - 32 + s2)
-      ctx.lineTo(w + 20, y - 32 + s2 + th)
-      ctx.bezierCurveTo(
-        w * 0.68,
-        y + 60 - s1 + th * 1.2,
-        w * 0.32,
-        y - 50 + s2 + th * 0.7,
-        -20,
-        y + 36 + s1 + th,
-      )
-      ctx.closePath()
-      const g = ctx.createLinearGradient(0, y - 48, w, y + 56)
-      g.addColorStop(0, idx % 2 ? '#0d0d12' : '#121218')
-      g.addColorStop(0.5, '#1b1b23')
-      g.addColorStop(1, '#0d0d12')
-      ctx.globalAlpha = 0.72
-      ctx.fillStyle = g
-      ctx.fill()
-    })
-    ctx.globalAlpha = 1
+      for (let k = segStart; k <= segEnd; k++) {
+        const pk = screenCurve[k]!
+        const dk =
+          (st.off * 0.82 + Math.sin(k * st.freq * 6 + st.ph + time * 0.65) * st.sway) * pk.hw
+        const xk = pk.x + pk.nx * dk
+        const yk = pk.y + pk.ny * dk
+        if (k === segStart) ctx.moveTo(xk, yk)
+        else ctx.lineTo(xk, yk)
+      }
+      ctx.strokeStyle = '#ffe5e2'
+      ctx.globalAlpha = 0.92
+      ctx.lineWidth = 2.4
+      ctx.stroke()
+    }
   }
+
+  ctx.globalAlpha = 1
 }
 
 function tick(now: number) {
@@ -979,9 +710,9 @@ function tick(now: number) {
   lastTs = now
   elapsed += dt
 
-  // Mola macro 2ª ordem (paralaxe espacial 3D + transição de cenário)
-  const OMEGA = 5.2
-  const ZETA = 0.86
+  // Mola suave e contida (sem chacoalhar nem espalhar os fios) seguindo o sentido do mouse
+  const OMEGA = 3.5
+  const ZETA = 0.96
   const ax = -2 * ZETA * OMEGA * velX - OMEGA * OMEGA * (springX - targetX)
   const ay = -2 * ZETA * OMEGA * velY - OMEGA * OMEGA * (springY - targetY)
   const al = -2 * ZETA * OMEGA * velLift - OMEGA * OMEGA * (scenarioLift - targetLift)
@@ -992,146 +723,52 @@ function tick(now: number) {
   springY += velY * dt
   velLift += al * dt
   scenarioLift += velLift * dt
+  smoothCursorY += (cursorScreenY - smoothCursorY) * Math.min(1, dt * 5)
 
-  // Mola rápida 2ª ordem para o campo magnético local do cursor
-  const OMEGA_C = 15.5
-  const ZETA_C = 0.82
-  const acx = -2 * ZETA_C * OMEGA_C * cursorVelX - OMEGA_C * OMEGA_C * (cursorX - pointerTargetX)
-  const acy = -2 * ZETA_C * OMEGA_C * cursorVelY - OMEGA_C * OMEGA_C * (cursorY - pointerTargetY)
-  cursorVelX += acx * dt
-  cursorX += cursorVelX * dt
-  cursorVelY += acy * dt
-  cursorY += cursorVelY * dt
-
-  const targetPresence = pointerInside ? 1 : 0
-  pointerPresence += (targetPresence - pointerPresence) * Math.min(1, dt * 8.5)
-
-  const instantKinetic = pointerInside
-    ? Math.min(1.4, Math.hypot(cursorVelX, cursorVelY) / 720)
-    : 0
-  pointerKinetic = Math.max(instantKinetic, pointerKinetic * Math.exp(-dt * 5.2))
-
-  // Detecta quando o mouse "dedilha" (cruza/passa rápido) perto do feixe óptico
-  if (pointerPresence > 0.25 && lastClosestDist < 155 && elapsed - lastPluckAt > 0.095) {
-    const normalSpeed = cursorVelX * lastClosestNx + cursorVelY * lastClosestNy
-    const totalSpeed = Math.hypot(cursorVelX, cursorVelY)
-    if (Math.abs(normalSpeed) > 195 || totalSpeed > 420) {
-      const impulse =
-        Math.abs(normalSpeed) > 120
-          ? normalSpeed * 0.048
-          : (normalSpeed >= 0 ? 1 : -1) * totalSpeed * 0.032
-      spawnRipple(lastClosestRatio, impulse)
-      spawnPhotonBurst(lastClosestRatio, 3)
-      lastPluckAt = elapsed
-    }
-  }
-
-  // Avança ondas transversais e rajadas fotônicas in-place (zero GC)
-  for (let i = ripples.length - 1; i >= 0; i--) {
-    const rp = ripples[i]!
-    rp.age += dt
-    if (rp.age > 1.45) ripples.splice(i, 1)
-  }
-
-  for (let i = burstPhotons.length - 1; i >= 0; i--) {
-    const bp = burstPhotons[i]!
-    bp.life += dt
-    bp.pos += bp.speed * dt
-    if (bp.life >= bp.maxLife || bp.pos < 0.01 || bp.pos > 0.99) {
-      burstPhotons.splice(i, 1)
-    }
-  }
-
-  drawHeroStage(elapsed)
-  drawSilkLayers(elapsed)
+  drawSiteBackground(elapsed)
   rafId = requestAnimationFrame(tick)
 }
 
 function syncAnimationLoop() {
   cancelAnimationFrame(rafId)
-  if (!inViewport || reduceMotionQuery?.matches) {
-    drawHeroStage(elapsed)
-    drawSilkLayers(elapsed)
+  if (document.hidden || reduceMotionQuery?.matches) {
+    drawSiteBackground(elapsed)
     return
   }
   lastTs = performance.now()
   rafId = requestAnimationFrame(tick)
 }
 
-function onHeroPointerMove(event: PointerEvent) {
-  if (!heroSectionRef.value) return
-  const r = heroSectionRef.value.getBoundingClientRect()
-  const localX = event.clientX - r.left
-  const localY = event.clientY - r.top
-
-  if (!pointerInside && pointerPresence < 0.06) {
-    cursorX = localX
-    cursorY = localY
-    cursorVelX = 0
-    cursorVelY = 0
-  }
-
-  pointerInside = true
-  pointerTargetX = localX
-  pointerTargetY = localY
-  targetX = (localX / Math.max(r.width, 1) - 0.5) * 124
-  targetY = (localY / Math.max(r.height, 1) - 0.5) * 92
-
-  if (event.type === 'pointerdown' && lastClosestDist < 240) {
-    spawnRipple(lastClosestRatio, 26)
-    spawnPhotonBurst(lastClosestRatio, 4)
-  }
+function onWindowPointerMove(event: PointerEvent) {
+  const vw = Math.max(window.innerWidth, 1)
+  const vh = Math.max(window.innerHeight, 1)
+  // Movimento contido e elegante no exato sentido do mouse (+X para direita, +Y para baixo)
+  targetX = (event.clientX / vw - 0.5) * 44
+  targetY = (event.clientY / vh - 0.5) * 34
+  cursorScreenY = event.clientY
 }
 
-function onHeroPointerLeave() {
-  pointerInside = false
+function onWindowBlur() {
   targetX = 0
   targetY = 0
 }
 
 onMounted(() => {
-  silkLayers = []
-  if (topoSilkRef.value) {
-    silkLayers.push({
-      canvas: topoSilkRef.value,
-      ribbons: makeSilkRibbons(31, 6),
-      w: 0,
-      h: 0,
-    })
-  }
-  if (conciergeSilkRef.value) {
-    silkLayers.push({
-      canvas: conciergeSilkRef.value,
-      ribbons: makeSilkRibbons(33, 7),
-      w: 0,
-      h: 0,
-    })
-  }
+  updatePageMetrics()
 
   reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   reduceMotionQuery.addEventListener('change', syncAnimationLoop)
+  document.addEventListener('visibilitychange', syncAnimationLoop)
+  window.addEventListener('pointermove', onWindowPointerMove, { passive: true })
+  window.addEventListener('blur', onWindowBlur)
 
   resizeObserver = new ResizeObserver(() => {
-    drawHeroStage(elapsed)
-    drawSilkLayers(elapsed)
+    updatePageMetrics()
+    drawSiteBackground(elapsed)
   })
-  if (heroSectionRef.value) resizeObserver.observe(heroSectionRef.value)
+  if (pageRootRef.value) resizeObserver.observe(pageRootRef.value)
 
-  visibilityObserver = new IntersectionObserver(
-    (entries) => {
-      inViewport = entries.some((entry) => entry.isIntersecting)
-      syncAnimationLoop()
-    },
-    { threshold: 0.02 },
-  )
-  if (heroSectionRef.value) visibilityObserver.observe(heroSectionRef.value)
-  if (topoSilkRef.value?.parentElement) visibilityObserver.observe(topoSilkRef.value.parentElement)
-  if (conciergeSilkRef.value?.parentElement) {
-    visibilityObserver.observe(conciergeSilkRef.value.parentElement)
-  }
-
-  drawHeroStage(0)
-  drawSilkLayers(0)
+  drawSiteBackground(0)
   syncAnimationLoop()
   applyRouteHash(route.hash)
 })
@@ -1139,13 +776,21 @@ onMounted(() => {
 onUnmounted(() => {
   cancelAnimationFrame(rafId)
   reduceMotionQuery?.removeEventListener('change', syncAnimationLoop)
+  document.removeEventListener('visibilitychange', syncAnimationLoop)
+  window.removeEventListener('pointermove', onWindowPointerMove)
+  window.removeEventListener('blur', onWindowBlur)
   resizeObserver?.disconnect()
-  visibilityObserver?.disconnect()
 })
 </script>
 
 <template>
-  <main class="corp-world overflow-x-clip">
+  <main ref="pageRootRef" class="corp-world relative overflow-x-clip">
+    <canvas
+      ref="siteFiberCanvasRef"
+      aria-hidden="true"
+      class="pointer-events-none fixed inset-0 z-0 size-full"
+    />
+
     <SectionProgressRail :sections="railSections" />
 
     <!-- =====================================================================
@@ -1153,17 +798,8 @@ onUnmounted(() => {
          ===================================================================== -->
     <section
       id="palco"
-      ref="heroSectionRef"
-      class="hero-stage relative isolate overflow-hidden pb-20 sm:pb-24"
-      @pointerdown="onHeroPointerMove"
-      @pointermove="onHeroPointerMove"
-      @pointerleave="onHeroPointerLeave"
+      class="hero-stage relative z-10 overflow-hidden pb-20 sm:pb-24"
     >
-      <canvas
-        ref="heroCanvasRef"
-        aria-hidden="true"
-        class="pointer-events-none absolute inset-0 -z-10 size-full"
-      />
 
       <!-- Cápsula Flutuante Duxnet Corporate -->
       <div class="px-4 pt-4 sm:px-8 sm:pt-6">
@@ -1387,15 +1023,6 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Transição curva esculpida para o palco da Topologia Viva -->
-      <svg
-        viewBox="0 0 1280 74"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        class="pointer-events-none absolute -bottom-px left-0 block h-12 w-full sm:h-[4.625rem]"
-      >
-        <path d="M0,18 C340,86 860,-22 1280,48 L1280,74 L0,74 Z" fill="#08080b" />
-      </svg>
     </section>
 
     <!-- =====================================================================
@@ -1403,13 +1030,8 @@ onUnmounted(() => {
          ===================================================================== -->
     <section
       id="topologia"
-      class="relative isolate scroll-mt-6 overflow-hidden bg-[#08080b] px-5 pt-12 pb-24 sm:px-8 sm:pt-14 sm:pb-28"
+      class="relative z-10 scroll-mt-6 overflow-hidden border-t border-white/[0.06] px-5 pt-16 pb-24 sm:px-8 sm:pt-20 sm:pb-28"
     >
-      <canvas
-        ref="topoSilkRef"
-        aria-hidden="true"
-        class="pointer-events-none absolute inset-0 -z-10 size-full"
-      />
 
       <div class="mx-auto flex max-w-6xl flex-col gap-10">
         <div
@@ -1624,15 +1246,6 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Transição curva para a Mesa Concierge -->
-      <svg
-        viewBox="0 0 1280 74"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        class="pointer-events-none absolute -bottom-px left-0 block h-12 w-full sm:h-[4.625rem]"
-      >
-        <path d="M0,56 C420,-18 880,82 1280,14 L1280,74 L0,74 Z" fill="#0b0b0f" />
-      </svg>
     </section>
 
     <!-- =====================================================================
@@ -1640,13 +1253,8 @@ onUnmounted(() => {
          ===================================================================== -->
     <section
       id="concierge"
-      class="relative isolate scroll-mt-6 overflow-hidden bg-[#0b0b0f] px-5 pt-14 pb-24 sm:px-8 sm:pt-16 sm:pb-28"
+      class="relative z-10 scroll-mt-6 overflow-hidden border-t border-white/[0.06] px-5 pt-16 pb-24 sm:px-8 sm:pt-20 sm:pb-28"
     >
-      <canvas
-        ref="conciergeSilkRef"
-        aria-hidden="true"
-        class="pointer-events-none absolute inset-0 -z-10 size-full"
-      />
 
       <div class="mx-auto flex max-w-6xl flex-col gap-11">
         <div v-reveal class="flex max-w-2xl flex-col gap-3.5">
@@ -1665,7 +1273,7 @@ onUnmounted(() => {
           <!-- Controles táteis consultivos -->
           <div
             v-reveal
-            class="flex flex-col gap-6 rounded-[1.875rem] border border-[#383846] bg-[#14141a]/90 p-6 sm:p-8"
+            class="flex flex-col gap-6 rounded-[1.875rem] border border-[#383846] bg-[#14141a]/88 p-6 backdrop-blur-xl sm:p-8"
           >
             <!-- 1. Modalidade -->
             <div class="flex flex-col gap-2.5">
@@ -1925,7 +1533,7 @@ onUnmounted(() => {
          ===================================================================== -->
     <section
       id="continuidade"
-      class="continuidade-stage relative isolate scroll-mt-6 overflow-hidden border-t border-[#262630] px-5 pt-20 pb-14 sm:px-8 sm:pt-24"
+      class="continuidade-stage relative z-10 scroll-mt-6 overflow-hidden border-t border-white/[0.06] px-5 pt-20 pb-14 sm:px-8 sm:pt-24"
     >
       <div class="mx-auto flex max-w-6xl flex-col gap-11">
         <div v-reveal class="grid items-end gap-6 lg:grid-cols-2 lg:gap-12">
@@ -1943,7 +1551,7 @@ onUnmounted(() => {
         <!-- Régua Visual Viva dos 7 Dias -->
         <div
           v-reveal="90"
-          class="flex flex-col gap-5 rounded-[1.625rem] border border-[#383846] bg-[#14141a] p-6 sm:p-8"
+          class="flex flex-col gap-5 rounded-[1.625rem] border border-[#383846] bg-[#14141a]/88 p-6 backdrop-blur-xl sm:p-8"
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
             <strong class="text-base font-bold text-[#fafafa]">
@@ -2070,13 +1678,16 @@ onUnmounted(() => {
 }
 
 .hero-stage {
-  background:
-    radial-gradient(44rem 28rem at 74% 38%, rgb(255 42 51 / 0.16), transparent 74%), #0b0b0f;
+  background: radial-gradient(44rem 28rem at 74% 38%, rgb(255 42 51 / 0.14), transparent 74%);
 }
 
 .continuidade-stage {
-  background:
-    radial-gradient(40rem 20rem at 50% 0%, rgb(255 42 51 / 0.14), transparent 72%), #08080b;
+  background: radial-gradient(40rem 20rem at 50% 0%, rgb(255 42 51 / 0.12), transparent 72%);
+}
+
+.corp-world h1,
+.corp-world h2 {
+  text-shadow: 0 2px 24px rgb(8 8 11 / 0.85);
 }
 
 .corp-capsule {
@@ -2136,7 +1747,9 @@ onUnmounted(() => {
 
 .topo-vessel {
   background:
-    radial-gradient(33rem 22rem at 18% 50%, rgb(255 42 51 / 0.13), transparent 72%), #14141a;
+    radial-gradient(33rem 22rem at 18% 50%, rgb(255 42 51 / 0.13), transparent 72%),
+    rgb(20 20 26 / 0.88);
+  backdrop-filter: blur(18px);
   border: 1px solid #383846;
 }
 
