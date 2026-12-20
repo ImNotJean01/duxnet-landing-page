@@ -420,13 +420,13 @@ const strands: CurvedStrand[] = Array.from({ length: 32 }, (_, st) => {
   return {
     off,
     isCore,
-    sway: rndFiber() < 0.22 ? 0.76 : 0.22,
+    sway: rndFiber() < 0.22 ? 0.72 : 0.2,
     stepPhase: (0.005 + rndFiber() * 0.008) * 9,
-    waveSpeed: 1.35 + rndFiber() * 0.85,
+    waveSpeed: 0.32 + rndFiber() * 0.22,
     ph: rndFiber() * Math.PI * 2,
     colorIdx,
     hasPhoton: st % 4 === 0,
-    photonSpeed: 26 + (st % 3) * 6,
+    photonSpeed: 18 + (st % 3) * 4,
     photonPhase: Math.floor(rndFiber() * 92),
   }
 })
@@ -444,27 +444,23 @@ let spHw = new Float32Array(0)
 let spNx = new Float32Array(0)
 let spNy = new Float32Array(0)
 let spWaveShift = new Float32Array(0)
-
-// Ring buffer fixo (zero GC) para ondas viajantes quando o mouse passa perto do feixe
-const WAVE_SLOTS = 5
-const waveCenter = new Float32Array(WAVE_SLOTS)
-const waveAmp = new Float32Array(WAVE_SLOTS)
-const waveAge = new Float32Array([10, 10, 10, 10, 10])
-let waveWritePtr = 0
-let lastWaveSpawnAt = -10
+let spWaveVel = new Float32Array(0)
 
 let cachedViewW = 0
 let cachedViewH = 0
 let cachedPageH = 0
 
+// Mola lenta 2ª ordem para paralaxe global discreta na GPU (translate3d)
 let posX = 0
 let posY = 0
+let velPosX = 0
+let velPosY = 0
 let targetX = 0
 let targetY = 0
 let mouseFlow = 0
 let targetFlow = 0
 
-// Cursor suavizado na viewport para reação em onda quando o mouse chega perto das fibras
+// Efetor virtual em câmera lenta para a onda larga e viscosa de proximidade
 let hasPointer = false
 let pointerInsideWindow = false
 let pointerActive = 0
@@ -472,24 +468,14 @@ let rawMouseX = 0
 let rawMouseY = 0
 let curMouseX = 0
 let curMouseY = 0
-let mouseKinetic = 0
-let lastClosestDist = 9999
-let lastClosestIdx = 0
-let lastClosestNx = 0
-let lastClosestNy = 1
+let velMouseX = 0
+let velMouseY = 0
 
 let rafId = 0
 let elapsed = 0
 let lastTs = 0
 let reduceMotionQuery: MediaQueryList | null = null
 let pageResizeObserver: ResizeObserver | null = null
-
-function emitFiberWave(centerIdx: number, amp: number) {
-  waveCenter[waveWritePtr] = centerIdx
-  waveAmp[waveWritePtr] = Math.max(-32, Math.min(32, amp))
-  waveAge[waveWritePtr] = 0
-  waveWritePtr = (waveWritePtr + 1) % WAVE_SLOTS
-}
 
 function rebuildSiteSpline(W: number, viewH: number, pageH: number) {
   cachedViewW = W
@@ -578,6 +564,7 @@ function rebuildSiteSpline(W: number, viewH: number, pageH: number) {
   spNx = new Float32Array(n)
   spNy = new Float32Array(n)
   spWaveShift = new Float32Array(n)
+  spWaveVel = new Float32Array(n)
 
   for (let i = 0; i < n; i++) {
     const i0 = i > 0 ? i - 1 : 0
@@ -660,66 +647,6 @@ function renderFrame(time: number) {
   const toIdx = Math.min(spCount - 1, visEnd + 3)
   const flowTime = time + mouseFlow
 
-  // Calcula 1 única vez por ponto visível (~85 pts) o deslocamento em onda coeso para todos os 32 fios
-  const PROX_R = 265
-  const PROX_R2 = PROX_R * PROX_R
-  let minD2 = 1e12
-  let closestI = fromIdx
-
-  for (let i = fromIdx; i <= toIdx; i++) {
-    const sx = spX[i]! + posX
-    const sy = spY[i]! - scrollY + posY
-    const dx = curMouseX - sx
-    const dy = curMouseY - sy
-    const d2 = dx * dx + dy * dy
-
-    if (d2 < minD2) {
-      minD2 = d2
-      closestI = i
-    }
-
-    let shift = 0
-    if (pointerActive > 0.01 && d2 < PROX_R2) {
-      const dist = Math.sqrt(d2)
-      const u = pointerActive * (1 - dist / PROX_R)
-      const env = u * u * (3 - 2 * u)
-      const nx = spNx[i]!
-      const ny = spNy[i]!
-      const along = dx * ny - dy * nx
-      const across = dx * nx + dy * ny
-
-      // Onda S contínua + leve acompanhamento orgânico movendo todos os 32 fios juntos
-      const liveWave = Math.sin(along * 0.025 - time * 5.8) * (20 + mouseKinetic * 14) * env
-      const softCushion = Math.tanh(across / 90) * 12 * env
-      shift += liveWave + softCushion
-    }
-
-    // Ondas viajantes propagando suavemente ao longo do cabo quando o mouse passa perto
-    for (let w = 0; w < WAVE_SLOTS; w++) {
-      const age = waveAge[w]!
-      if (age >= 1.6) continue
-      const cIdx = waveCenter[w]!
-      const travel = age * 42
-      const dA = i - (cIdx + travel)
-      const dB = i - (cIdx - travel)
-      const gEnv = Math.exp(-(dA * dA) / 95) + Math.exp(-(dB * dB) / 95)
-      if (gEnv > 0.004) {
-        shift += gEnv * Math.sin((i - cIdx) * 0.26 - age * 9.5) * waveAmp[w]! * Math.exp(-age * 1.95)
-      }
-    }
-
-    // Mantém as extremidades superior e inferior da página ancoradas suavemente
-    if (i < 12) shift *= i / 12
-    else if (i > spCount - 13) shift *= (spCount - 1 - i) / 12
-
-    spWaveShift[i] = shift
-  }
-
-  lastClosestDist = Math.sqrt(minD2)
-  lastClosestIdx = closestI
-  lastClosestNx = spNx[closestI]!
-  lastClosestNy = spNy[closestI]!
-
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
 
@@ -772,49 +699,90 @@ function renderFrame(time: number) {
   ctx.globalAlpha = 1
 }
 
+function stepSlowWaveField(dt: number) {
+  if (spCount < 4) return
+
+  const scrollY = window.scrollY || 0
+  const viewH = Math.max(window.innerHeight || 540, 540)
+  const PROX_R = 420
+  const PROX_R2 = PROX_R * PROX_R
+  const OMEGA_W = 1.45 // ciclo bem lento (~2.6s de acomodação)
+  const ZETA_W = 1.15 // super-amortecido: zero efeito macarrão/rebote
+  const DIFFUSION = 22 // espalha a onda devagarzinho pelos pontos vizinhos
+
+  let prevShift = spWaveShift[0]!
+  for (let i = 1; i < spCount - 1; i++) {
+    const curShift = spWaveShift[i]!
+    const nextShift = spWaveShift[i + 1]!
+
+    let target = 0
+    const sy = spY[i]! - scrollY + posY
+    if (pointerActive > 0.01 && sy >= -PROX_R && sy <= viewH + PROX_R) {
+      const sx = spX[i]! + posX
+      const dx = curMouseX - sx
+      const dy = curMouseY - sy
+      const d2 = dx * dx + dy * dy
+      if (d2 < PROX_R2) {
+        const u = 1 - Math.sqrt(d2) / PROX_R
+        const s = u * u * (3 - 2 * u)
+        // Domo largo e macio (uma única onda ampla e suave, sem dobrinhas curtas)
+        const dome = s * s * pointerActive
+        const nx = spNx[i]!
+        const ny = spNy[i]!
+        const normalVel = velMouseX * nx + velMouseY * ny
+        const motionPush = Math.tanh(normalVel / 250) * 18
+        const across = dx * nx + dy * ny
+        const presenceArch = Math.tanh(across / 160) * 10
+        target = (motionPush + presenceArch) * dome
+
+        if (i < 14) target *= i / 14
+        else if (i > spCount - 15) target *= (spCount - 1 - i) / 14
+      }
+    }
+
+    const laplacian = prevShift + nextShift - 2 * curShift
+    const acc =
+      -2 * ZETA_W * OMEGA_W * spWaveVel[i]! -
+      OMEGA_W * OMEGA_W * (curShift - target) +
+      DIFFUSION * laplacian
+
+    prevShift = curShift
+    const nextVel = spWaveVel[i]! + acc * dt
+    spWaveVel[i] = nextVel
+    spWaveShift[i] = curShift + nextVel * dt
+  }
+}
+
 function tick(now: number) {
   const dt = Math.min(Math.max((now - lastTs) / 1000, 0), 0.05)
   lastTs = now
   elapsed += dt
 
-  // Acompanhamento direto, responsivo e levinho na direção do mouse via GPU translate3d
-  const follow = 1 - Math.exp(-dt * 10.5)
-  posX += (targetX - posX) * follow
-  posY += (targetY - posY) * follow
-  mouseFlow += (targetFlow - mouseFlow) * follow
+  // Mola lenta super-amortecida para paralaxe global discreta na GPU (translate3d)
+  const OMEGA_P = 1.75
+  const ZETA_P = 1.06
+  const apx = -2 * ZETA_P * OMEGA_P * velPosX - OMEGA_P * OMEGA_P * (posX - targetX)
+  const apy = -2 * ZETA_P * OMEGA_P * velPosY - OMEGA_P * OMEGA_P * (posY - targetY)
+  velPosX += apx * dt
+  posX += velPosX * dt
+  velPosY += apy * dt
+  posY += velPosY * dt
+  mouseFlow += (targetFlow - mouseFlow) * (1 - Math.exp(-dt * 2.2))
 
-  // Suavização rápida do cursor para a onda de proximidade
-  const prevMx = curMouseX
-  const prevMy = curMouseY
-  const cursorFollow = 1 - Math.exp(-dt * 16)
-  curMouseX += (rawMouseX - curMouseX) * cursorFollow
-  curMouseY += (rawMouseY - curMouseY) * cursorFollow
+  // Cursor virtual lento (filtra movimentos bruscos para nunca chacoalhar os fios)
+  const OMEGA_M = 2.1
+  const ZETA_M = 1.08
+  const amx = -2 * ZETA_M * OMEGA_M * velMouseX - OMEGA_M * OMEGA_M * (curMouseX - rawMouseX)
+  const amy = -2 * ZETA_M * OMEGA_M * velMouseY - OMEGA_M * OMEGA_M * (curMouseY - rawMouseY)
+  velMouseX += amx * dt
+  curMouseX += velMouseX * dt
+  velMouseY += amy * dt
+  curMouseY += velMouseY * dt
 
   const targetActive = pointerInsideWindow ? 1 : 0
-  pointerActive += (targetActive - pointerActive) * Math.min(1, dt * 7)
+  pointerActive += (targetActive - pointerActive) * Math.min(1, dt * 2.8)
 
-  const vx = dt > 0.001 ? (curMouseX - prevMx) / dt : 0
-  const vy = dt > 0.001 ? (curMouseY - prevMy) / dt : 0
-  const speed = Math.hypot(vx, vy)
-  const instantKinetic = pointerInsideWindow ? Math.min(1.25, speed / 680) : 0
-  mouseKinetic = Math.max(instantKinetic, mouseKinetic * Math.exp(-dt * 4.6))
-
-  // Dispara onda viajante suave ao movimentar o mouse perto do feixe
-  if (pointerActive > 0.25 && lastClosestDist < 225 && speed > 135 && elapsed - lastWaveSpawnAt > 0.085) {
-    const normalVel = vx * lastClosestNx + vy * lastClosestNy
-    const signedAmp =
-      Math.abs(normalVel) > 90
-        ? normalVel * 0.042
-        : (normalVel >= 0 ? 1 : -1) * speed * 0.028
-    emitFiberWave(lastClosestIdx, signedAmp)
-    lastWaveSpawnAt = elapsed
-  }
-
-  for (let w = 0; w < WAVE_SLOTS; w++) {
-    if (waveAge[w]! < 1.6) {
-      waveAge[w] = waveAge[w]! + dt
-    }
-  }
+  stepSlowWaveField(dt)
 
   if (siteFiberCanvasRef.value) {
     siteFiberCanvasRef.value.style.transform = `translate3d(${posX.toFixed(2)}px, ${posY.toFixed(2)}px, 0)`
@@ -840,19 +808,21 @@ function onWindowPointerMove(event: PointerEvent) {
   const nx = event.clientX / vw - 0.5
   const ny = event.clientY / vh - 0.5
 
-  if (!hasPointer || pointerActive < 0.05) {
+  if (!hasPointer || pointerActive < 0.03) {
     curMouseX = event.clientX
     curMouseY = event.clientY
+    velMouseX = 0
+    velMouseY = 0
     hasPointer = true
   }
   rawMouseX = event.clientX
   rawMouseY = event.clientY
   pointerInsideWindow = true
 
-  // Todas as fibras curvas deslizam juntas e suaves no sentido do mouse (±34px X, ±24px Y)
-  targetX = nx * 68
-  targetY = ny * 48
-  targetFlow = (nx + ny) * 0.55
+  // Paralaxe global discreta e lenta no sentido do mouse (±20px X, ±15px Y)
+  targetX = nx * 40
+  targetY = ny * 30
+  targetFlow = (nx + ny) * 0.3
 }
 
 function onWindowPointerOut(event: MouseEvent) {
