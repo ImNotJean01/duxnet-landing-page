@@ -327,6 +327,8 @@ function scrollToId(id: string) {
 function selectScenario(spec: ScenarioSpec, jumpToConcierge = false) {
   activeScenarioKey.value = spec.key
   targetLift = spec.lift
+  spawnRipple(0.52, spec.lift >= 0 ? 22 : -22)
+  spawnPhotonBurst(0.52, 4)
   selectedArteries.value = [...spec.arteries]
   const firstTopo = spec.arteries.find((key): key is TopologyNodeKey => key !== 'eventos')
   if (firstTopo) activeNodeKey.value = firstTopo
@@ -453,6 +455,74 @@ let scenarioLift = 0
 let targetLift = 0
 let velLift = 0
 
+// Campo óptico-magnético local do cursor (mola rápida 2ª ordem + ondas transversais)
+let pointerTargetX = 0
+let pointerTargetY = 0
+let cursorX = 0
+let cursorY = 0
+let cursorVelX = 0
+let cursorVelY = 0
+let pointerInside = false
+let pointerPresence = 0
+let pointerKinetic = 0
+let lastClosestDist = 9999
+let lastClosestRatio = 0.5
+let lastClosestNx = 0
+let lastClosestNy = 1
+let lastPluckAt = -10
+
+interface FiberRipple {
+  centerRatio: number
+  amp: number
+  age: number
+}
+
+interface BurstPhoton {
+  strandIdx: number
+  pos: number
+  speed: number
+  life: number
+  maxLife: number
+}
+
+interface DeformedCurvePoint {
+  x: number
+  y: number
+  hw: number
+  nx: number
+  ny: number
+  heat: number
+}
+
+const ripples: FiberRipple[] = []
+const burstPhotons: BurstPhoton[] = []
+let burstSeed = 0
+
+function spawnRipple(centerRatio: number, amp: number) {
+  if (ripples.length >= 6) ripples.shift()
+  ripples.push({
+    centerRatio: Math.max(0.05, Math.min(0.95, centerRatio)),
+    amp: Math.max(-40, Math.min(40, amp)),
+    age: 0,
+  })
+}
+
+function spawnPhotonBurst(centerRatio: number, count = 3) {
+  for (let i = 0; i < count; i++) {
+    if (burstPhotons.length >= 16) burstPhotons.shift()
+    burstSeed = (burstSeed + 7) % strands.length
+    const dir = i % 2 === 0 ? 1 : -1
+    const speedMag = 0.34 + (i % 3) * 0.11
+    burstPhotons.push({
+      strandIdx: burstSeed,
+      pos: Math.max(0.04, Math.min(0.96, centerRatio)),
+      speed: dir * speedMag,
+      life: 0,
+      maxLife: 0.95 + (i % 2) * 0.25,
+    })
+  }
+}
+
 let rafId = 0
 let elapsed = 0
 let lastTs = 0
@@ -474,14 +544,14 @@ function makeSilkRibbons(seed: number, count: number): SilkRibbon[] {
 
 function buildHeroCurve(W: number, H: number, sx: number, sy: number, lift: number) {
   const pts: [number, number, number][] = [
-    [-60, H * 0.64 + lift * 0.4, 26],
-    [W * 0.22, H * 0.72 - lift * 0.5 + sy * 0.4, 32],
-    [W * 0.46 + sx * 0.5, H * 0.58 + sy * 0.7, 42],
-    [W * 0.57 + sx * 0.8, H * 0.27 + lift * 0.6 + sy * 0.6, 36],
-    [W * 0.79 + sx * 0.4, H * 0.16 - lift * 0.3, 46],
-    [W * 0.95, H * 0.43 + sy * 0.4, 38],
-    [W * 0.76, H * 0.73 - lift * 0.4, 34],
-    [W * 1.05, H * 0.84, 28],
+    [-60, H * 0.64 + lift * 0.4 - sy * 0.18, 26],
+    [W * 0.22 + sx * 0.32, H * 0.72 - lift * 0.5 + sy * 0.52, 32],
+    [W * 0.46 + sx * 0.72, H * 0.58 + sy * 0.88, 42],
+    [W * 0.57 + sx * 0.95, H * 0.27 + lift * 0.65 + sy * 0.78, 36],
+    [W * 0.79 + sx * 0.58, H * 0.16 - lift * 0.35 + sy * 0.42, 46],
+    [W * 0.95 + sx * 0.3, H * 0.43 + sy * 0.5, 38],
+    [W * 0.76 + sx * 0.42, H * 0.73 - lift * 0.4 + sy * 0.34, 34],
+    [W * 1.05, H * 0.84 - sy * 0.15, 28],
   ]
 
   const first = pts[0]!
@@ -537,6 +607,19 @@ function buildHeroCurve(W: number, H: number, sx: number, sy: number, lift: numb
   })
 }
 
+function strandPointAt(
+  p: DeformedCurvePoint,
+  st: FiberStrand,
+  idx: number,
+  time: number,
+): [number, number] {
+  const localSway = st.sway * (1 + p.heat * 1.25)
+  const flutterSpeed = 0.8 + p.heat * 1.4
+  const d =
+    (st.off * 0.84 + Math.sin(idx * st.freq * 6 + st.ph + time * flutterSpeed) * localSway) * p.hw
+  return [p.x + p.nx * d, p.y + p.ny * d]
+}
+
 function drawHeroStage(time: number) {
   const hc = heroCanvasRef.value
   const hctx = hc?.getContext('2d')
@@ -545,21 +628,42 @@ function drawHeroStage(time: number) {
   const rect = hc.parentElement.getBoundingClientRect()
   const W = Math.max(Math.round(rect.width), 360)
   const H = Math.max(Math.round(rect.height), 540)
-  if (hc.width !== W || hc.height !== H) {
-    hc.width = W
-    hc.height = H
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const targetW = Math.round(W * dpr)
+  const targetH = Math.round(H * dpr)
+  if (hc.width !== targetW || hc.height !== targetH) {
+    hc.width = targetW
+    hc.height = targetH
   }
-
+  hctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   hctx.clearRect(0, 0, W, H)
 
-  // 1. Ondas de seda obsidian suaves
+  // 1. Ondas de seda obsidian com paralaxe inversa de profundidade
+  const silkShiftX = -springX * 0.18
+  const silkShiftY = -springY * 0.15
   for (let rb = 0; rb < 5; rb++) {
-    const y0 = 85 + rb * 130 + Math.sin(time * 0.45 + rb) * 16
+    const depth = 0.6 + rb * 0.15
+    const y0 = 85 + rb * 130 + Math.sin(time * 0.45 + rb) * 16 + silkShiftY * depth
+    const xOff = silkShiftX * depth
     hctx.beginPath()
-    hctx.moveTo(-40, y0 + 100)
-    hctx.bezierCurveTo(W * 0.28, y0 - 65, W * 0.64, y0 + 135, W + 40, y0 - 35)
-    hctx.lineTo(W + 40, y0 + 20)
-    hctx.bezierCurveTo(W * 0.64, y0 + 190, W * 0.28, y0 - 10, -40, y0 + 150)
+    hctx.moveTo(-60 + xOff, y0 + 100)
+    hctx.bezierCurveTo(
+      W * 0.28 + xOff,
+      y0 - 65,
+      W * 0.64 + xOff,
+      y0 + 135,
+      W + 60 + xOff,
+      y0 - 35,
+    )
+    hctx.lineTo(W + 60 + xOff, y0 + 20)
+    hctx.bezierCurveTo(
+      W * 0.64 + xOff,
+      y0 + 190,
+      W * 0.28 + xOff,
+      y0 - 10,
+      -60 + xOff,
+      y0 + 150,
+    )
     hctx.closePath()
     const gW = hctx.createLinearGradient(0, y0 - 60, W, y0 + 160)
     gW.addColorStop(0, '#0d0d12')
@@ -571,45 +675,253 @@ function drawHeroStage(time: number) {
   }
   hctx.globalAlpha = 1
 
-  // 2. Feixe vivo de 32 fios de fibra óptica + pulsos fotônicos
-  const curve = buildHeroCurve(W, H, springX, springY, scenarioLift)
+  // 2. Deformação física por refração magnética do cursor + ondas transversais (harp-pluck)
+  const baseCurve = buildHeroCurve(W, H, springX, springY, scenarioLift)
+  const totalPts = baseCurve.length
+  const FIELD_RADIUS = 285
+
+  let minDist = 9999
+  let closestX = 0
+  let closestY = 0
+  let closestRatio = 0.5
+  let closestNx = 0
+  let closestNy = 1
+  let heatStart = totalPts
+  let heatEnd = -1
+  let peakHeat = 0
+
+  const curve: DeformedCurvePoint[] = new Array(totalPts)
+  for (let i = 0; i < totalPts; i++) {
+    const p = baseCurve[i]!
+    const ratio = i / Math.max(1, totalPts - 1)
+    const dx = cursorX - p.x
+    const dy = cursorY - p.y
+    const dist = Math.hypot(dx, dy)
+
+    if (dist < minDist) {
+      minDist = dist
+      closestX = p.x
+      closestY = p.y
+      closestRatio = ratio
+      closestNx = p.nx
+      closestNy = p.ny
+    }
+
+    const u = pointerPresence * Math.max(0, 1 - dist / FIELD_RADIUS)
+    const influence = u * u * (3 - 2 * u)
+
+    // Atração/refração magnética perpendicular + empurrão cinético da velocidade do mouse
+    let normalShift = 0
+    let tangentShift = 0
+    if (influence > 0.001) {
+      const nDot = dx * p.nx + dy * p.ny
+      const tx = p.ny
+      const ty = -p.nx
+      const tDot = dx * tx + dy * ty
+      const vDot = cursorVelX * p.nx + cursorVelY * p.ny
+
+      const magneticPull = Math.tanh(nDot / 90) * 52 * influence
+      const kineticPush = Math.max(-34, Math.min(34, vDot * 0.036)) * influence
+      normalShift += magneticPull + kineticPush
+      tangentShift = Math.tanh(tDot / 130) * 18 * influence
+    }
+
+    // Propagação de ondas transversais ao "dedilhar" o feixe com o cursor
+    let rippleShift = 0
+    for (let rIdx = 0; rIdx < ripples.length; rIdx++) {
+      const rp = ripples[rIdx]!
+      const travel = rp.age * 0.56
+      const dA = ratio - (rp.centerRatio + travel)
+      const dB = ratio - (rp.centerRatio - travel)
+      const env = Math.exp(-(dA * dA) / 0.0045) + Math.exp(-(dB * dB) / 0.0045)
+      const carrier = Math.cos((ratio - rp.centerRatio) * 38)
+      rippleShift += env * carrier * rp.amp * Math.exp(-rp.age * 2.4)
+    }
+
+    // Bordas ancoradas fora da tela não soltam das extremidades
+    const edgePin = Math.sin(Math.PI * Math.min(1, Math.max(0, ratio)))
+    const pinWeight = Math.min(1, edgePin * 1.65)
+    const totalNormal = (normalShift + rippleShift) * pinWeight
+    const totalTangent = tangentShift * pinWeight
+
+    const tx = p.ny
+    const ty = -p.nx
+    const defX = p.x + p.nx * totalNormal + tx * totalTangent
+    const defY = p.y + p.ny * totalNormal + ty * totalTangent
+
+    // Abertura prismática dos 32 fios e aquecimento óptico local
+    const localHw = p.hw * (1 + influence * (0.82 + pointerKinetic * 0.45))
+    const heat = Math.min(
+      1,
+      influence * (1.12 + pointerKinetic * 0.35) + Math.min(0.32, Math.abs(rippleShift) / 30),
+    )
+
+    if (heat > 0.07) {
+      if (i < heatStart) heatStart = i
+      if (i > heatEnd) heatEnd = i
+      if (heat > peakHeat) peakHeat = heat
+    }
+
+    if (dist === minDist) {
+      closestX = defX
+      closestY = defY
+    }
+
+    curve[i] = {
+      x: defX,
+      y: defY,
+      hw: localHw,
+      nx: p.nx,
+      ny: p.ny,
+      heat,
+    }
+  }
+
+  lastClosestDist = minDist
+  lastClosestRatio = closestRatio
+  lastClosestNx = closestNx
+  lastClosestNy = closestNy
+
+  // 3. Halo cáustico de acoplamento óptico entre o mouse e o feixe
+  const closestU = pointerPresence * Math.max(0, 1 - minDist / (FIELD_RADIUS * 1.05))
+  const closestInfluence = closestU * closestU * (3 - 2 * closestU)
+
+  if (pointerPresence > 0.01) {
+    const cursorAura = hctx.createRadialGradient(cursorX, cursorY, 0, cursorX, cursorY, 210)
+    cursorAura.addColorStop(0, `rgba(255, 48, 58, ${(0.085 * pointerPresence).toFixed(3)})`)
+    cursorAura.addColorStop(0.55, `rgba(190, 14, 24, ${(0.03 * pointerPresence).toFixed(3)})`)
+    cursorAura.addColorStop(1, 'rgba(11, 11, 15, 0)')
+    hctx.fillStyle = cursorAura
+    hctx.beginPath()
+    hctx.arc(cursorX, cursorY, 210, 0, Math.PI * 2)
+    hctx.fill()
+  }
+
+  if (closestInfluence > 0.02) {
+    const bloomR = 115 + closestInfluence * 105 + pointerKinetic * 35
+    const caustic = hctx.createRadialGradient(closestX, closestY, 0, closestX, closestY, bloomR)
+    caustic.addColorStop(0, `rgba(255, 215, 210, ${(0.22 * closestInfluence).toFixed(3)})`)
+    caustic.addColorStop(0.28, `rgba(255, 46, 56, ${(0.26 * closestInfluence).toFixed(3)})`)
+    caustic.addColorStop(0.68, `rgba(155, 10, 20, ${(0.09 * closestInfluence).toFixed(3)})`)
+    caustic.addColorStop(1, 'rgba(11, 11, 15, 0)')
+    hctx.fillStyle = caustic
+    hctx.beginPath()
+    hctx.arc(closestX, closestY, bloomR, 0, Math.PI * 2)
+    hctx.fill()
+
+    // Arco sutil de acoplamento laser quando o cursor chega perto dos fios
+    if (closestInfluence > 0.16) {
+      const bridgeGrad = hctx.createLinearGradient(cursorX, cursorY, closestX, closestY)
+      const bridgeAlpha = (closestInfluence - 0.16) * 0.42
+      bridgeGrad.addColorStop(0, `rgba(255, 180, 175, ${(bridgeAlpha * 0.55).toFixed(3)})`)
+      bridgeGrad.addColorStop(1, `rgba(255, 232, 228, ${bridgeAlpha.toFixed(3)})`)
+      hctx.strokeStyle = bridgeGrad
+      hctx.lineWidth = 1.4 + closestInfluence * 1.4
+      hctx.beginPath()
+      const midX = (cursorX + closestX) * 0.5 + closestNx * 12
+      const midY = (cursorY + closestY) * 0.5 + closestNy * 12
+      hctx.moveTo(cursorX, cursorY)
+      hctx.quadraticCurveTo(midX, midY, closestX, closestY)
+      hctx.stroke()
+    }
+  }
+
+  // 4. Feixe vivo de 32 fios de fibra óptica + ignição incandescente sob o cursor
   hctx.lineCap = 'round'
   hctx.lineJoin = 'round'
 
   for (const st of strands) {
     hctx.beginPath()
-    for (let i = 0; i < curve.length; i++) {
+    for (let i = 0; i < totalPts; i++) {
       const p = curve[i]!
-      const d = (st.off * 0.84 + Math.sin(i * st.freq * 6 + st.ph + time * 0.8) * st.sway) * p.hw
-      const px = p.x + p.nx * d
-      const py = p.y + p.ny * d
+      const [px, py] = strandPointAt(p, st, i, time)
       if (i === 0) hctx.moveTo(px, py)
       else hctx.lineTo(px, py)
     }
     hctx.strokeStyle = st.col
-    hctx.globalAlpha = st.isCore ? 0.74 : 0.42
-    hctx.lineWidth = st.isCore ? 1.5 : 1.9
+    hctx.globalAlpha = st.isCore ? 0.76 : 0.44
+    hctx.lineWidth = st.isCore ? 1.55 : 1.9
     hctx.stroke()
+  }
 
-    if (st.hasPhoton && curve.length > 14) {
-      const prog = (time * st.photonSpeed + st.photonOffset) % 1
-      const idx = Math.floor(prog * (curve.length - 8))
+  // Passada aditiva de plasma óptico apenas na janela aquecida pelo cursor/ondas
+  if (heatEnd > heatStart && peakHeat > 0.07) {
+    const startIdx = Math.max(0, heatStart - 2)
+    const endIdx = Math.min(totalPts - 1, heatEnd + 2)
+    hctx.save()
+    hctx.globalCompositeOperation = 'lighter'
+
+    for (let sIdx = 0; sIdx < strands.length; sIdx++) {
+      const st = strands[sIdx]!
+      if (!st.isCore && sIdx % 2 !== 0) continue
       hctx.beginPath()
-      for (let k = idx; k < idx + 7; k++) {
+      for (let i = startIdx; i <= endIdx; i++) {
+        const p = curve[i]!
+        const [px, py] = strandPointAt(p, st, i, time)
+        if (i === startIdx) hctx.moveTo(px, py)
+        else hctx.lineTo(px, py)
+      }
+      hctx.strokeStyle = st.isCore ? '#fff3f0' : '#ff5962'
+      hctx.globalAlpha = Math.min(0.75, peakHeat * (st.isCore ? 0.56 : 0.34))
+      hctx.lineWidth = st.isCore ? 2.05 : 1.75
+      hctx.stroke()
+    }
+    hctx.restore()
+  }
+
+  // 5. Pacotes fotônicos contínuos + rajadas interativas disparadas pelo cursor
+  if (totalPts > 14) {
+    for (const st of strands) {
+      if (!st.hasPhoton) continue
+      const prog = (time * st.photonSpeed + st.photonOffset) % 1
+      const idx = Math.floor(prog * (totalPts - 9))
+      const centerPt = curve[Math.min(totalPts - 1, idx + 3)]!
+      const boost = centerPt.heat
+      const segLen = boost > 0.2 ? 9 : 7
+
+      hctx.beginPath()
+      for (let k = idx; k < Math.min(totalPts, idx + segLen); k++) {
         const pk = curve[k]!
-        const dk =
-          (st.off * 0.84 + Math.sin(k * st.freq * 6 + st.ph + time * 0.8) * st.sway) * pk.hw
-        const xk = pk.x + pk.nx * dk
-        const yk = pk.y + pk.ny * dk
+        const [xk, yk] = strandPointAt(pk, st, k, time)
         if (k === idx) hctx.moveTo(xk, yk)
         else hctx.lineTo(xk, yk)
       }
-      hctx.strokeStyle = '#ffe5e2'
+      hctx.strokeStyle = boost > 0.25 ? '#ffffff' : '#ffe5e2'
       hctx.globalAlpha = 0.95
-      hctx.lineWidth = 2.6
+      hctx.lineWidth = 2.6 + boost * 1.3
       hctx.stroke()
     }
+
+    // Fótons de rajada gerados ao cortar/tocar o feixe com o mouse
+    if (burstPhotons.length > 0) {
+      hctx.save()
+      hctx.globalCompositeOperation = 'lighter'
+      for (const bp of burstPhotons) {
+        const st = strands[bp.strandIdx]
+        if (!st) continue
+        const fade = Math.sin(Math.PI * Math.min(1, bp.life / bp.maxLife))
+        const headIdx = Math.floor(bp.pos * (totalPts - 1))
+        const tailSpan = bp.speed >= 0 ? -8 : 8
+        const fromIdx = Math.max(0, Math.min(totalPts - 1, Math.min(headIdx, headIdx + tailSpan)))
+        const toIdx = Math.max(0, Math.min(totalPts - 1, Math.max(headIdx, headIdx + tailSpan)))
+        if (toIdx <= fromIdx) continue
+
+        hctx.beginPath()
+        for (let k = fromIdx; k <= toIdx; k++) {
+          const pk = curve[k]!
+          const [xk, yk] = strandPointAt(pk, st, k, time)
+          if (k === fromIdx) hctx.moveTo(xk, yk)
+          else hctx.lineTo(xk, yk)
+        }
+        hctx.strokeStyle = '#fff6f4'
+        hctx.globalAlpha = Math.max(0, Math.min(0.95, fade * 0.92))
+        hctx.lineWidth = 3.1
+        hctx.stroke()
+      }
+      hctx.restore()
+    }
   }
+
   hctx.globalAlpha = 1
 }
 
@@ -667,8 +979,9 @@ function tick(now: number) {
   lastTs = now
   elapsed += dt
 
-  const OMEGA = 4.9
-  const ZETA = 0.96
+  // Mola macro 2ª ordem (paralaxe espacial 3D + transição de cenário)
+  const OMEGA = 5.2
+  const ZETA = 0.86
   const ax = -2 * ZETA * OMEGA * velX - OMEGA * OMEGA * (springX - targetX)
   const ay = -2 * ZETA * OMEGA * velY - OMEGA * OMEGA * (springY - targetY)
   const al = -2 * ZETA * OMEGA * velLift - OMEGA * OMEGA * (scenarioLift - targetLift)
@@ -679,6 +992,55 @@ function tick(now: number) {
   springY += velY * dt
   velLift += al * dt
   scenarioLift += velLift * dt
+
+  // Mola rápida 2ª ordem para o campo magnético local do cursor
+  const OMEGA_C = 15.5
+  const ZETA_C = 0.82
+  const acx = -2 * ZETA_C * OMEGA_C * cursorVelX - OMEGA_C * OMEGA_C * (cursorX - pointerTargetX)
+  const acy = -2 * ZETA_C * OMEGA_C * cursorVelY - OMEGA_C * OMEGA_C * (cursorY - pointerTargetY)
+  cursorVelX += acx * dt
+  cursorX += cursorVelX * dt
+  cursorVelY += acy * dt
+  cursorY += cursorVelY * dt
+
+  const targetPresence = pointerInside ? 1 : 0
+  pointerPresence += (targetPresence - pointerPresence) * Math.min(1, dt * 8.5)
+
+  const instantKinetic = pointerInside
+    ? Math.min(1.4, Math.hypot(cursorVelX, cursorVelY) / 720)
+    : 0
+  pointerKinetic = Math.max(instantKinetic, pointerKinetic * Math.exp(-dt * 5.2))
+
+  // Detecta quando o mouse "dedilha" (cruza/passa rápido) perto do feixe óptico
+  if (pointerPresence > 0.25 && lastClosestDist < 155 && elapsed - lastPluckAt > 0.095) {
+    const normalSpeed = cursorVelX * lastClosestNx + cursorVelY * lastClosestNy
+    const totalSpeed = Math.hypot(cursorVelX, cursorVelY)
+    if (Math.abs(normalSpeed) > 195 || totalSpeed > 420) {
+      const impulse =
+        Math.abs(normalSpeed) > 120
+          ? normalSpeed * 0.048
+          : (normalSpeed >= 0 ? 1 : -1) * totalSpeed * 0.032
+      spawnRipple(lastClosestRatio, impulse)
+      spawnPhotonBurst(lastClosestRatio, 3)
+      lastPluckAt = elapsed
+    }
+  }
+
+  // Avança ondas transversais e rajadas fotônicas in-place (zero GC)
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const rp = ripples[i]!
+    rp.age += dt
+    if (rp.age > 1.45) ripples.splice(i, 1)
+  }
+
+  for (let i = burstPhotons.length - 1; i >= 0; i--) {
+    const bp = burstPhotons[i]!
+    bp.life += dt
+    bp.pos += bp.speed * dt
+    if (bp.life >= bp.maxLife || bp.pos < 0.01 || bp.pos > 0.99) {
+      burstPhotons.splice(i, 1)
+    }
+  }
 
   drawHeroStage(elapsed)
   drawSilkLayers(elapsed)
@@ -699,11 +1061,30 @@ function syncAnimationLoop() {
 function onHeroPointerMove(event: PointerEvent) {
   if (!heroSectionRef.value) return
   const r = heroSectionRef.value.getBoundingClientRect()
-  targetX = ((event.clientX - r.left) / Math.max(r.width, 1) - 0.5) * 44
-  targetY = ((event.clientY - r.top) / Math.max(r.height, 1) - 0.5) * 36
+  const localX = event.clientX - r.left
+  const localY = event.clientY - r.top
+
+  if (!pointerInside && pointerPresence < 0.06) {
+    cursorX = localX
+    cursorY = localY
+    cursorVelX = 0
+    cursorVelY = 0
+  }
+
+  pointerInside = true
+  pointerTargetX = localX
+  pointerTargetY = localY
+  targetX = (localX / Math.max(r.width, 1) - 0.5) * 124
+  targetY = (localY / Math.max(r.height, 1) - 0.5) * 92
+
+  if (event.type === 'pointerdown' && lastClosestDist < 240) {
+    spawnRipple(lastClosestRatio, 26)
+    spawnPhotonBurst(lastClosestRatio, 4)
+  }
 }
 
 function onHeroPointerLeave() {
+  pointerInside = false
   targetX = 0
   targetY = 0
 }
@@ -774,6 +1155,7 @@ onUnmounted(() => {
       id="palco"
       ref="heroSectionRef"
       class="hero-stage relative isolate overflow-hidden pb-20 sm:pb-24"
+      @pointerdown="onHeroPointerMove"
       @pointermove="onHeroPointerMove"
       @pointerleave="onHeroPointerLeave"
     >
