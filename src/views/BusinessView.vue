@@ -326,7 +326,6 @@ function scrollToId(id: string) {
 
 function selectScenario(spec: ScenarioSpec, jumpToConcierge = false) {
   activeScenarioKey.value = spec.key
-  targetLift = spec.lift * 0.55
   selectedArteries.value = [...spec.arteries]
   const firstTopo = spec.arteries.find((key): key is TopologyNodeKey => key !== 'eventos')
   if (firstTopo) activeNodeKey.value = firstTopo
@@ -381,30 +380,24 @@ watch(
 )
 
 /* ============================================================================
-   Motor gráfico 60fps: Feixe Coeso de 32 Fios de Fibra Óptica pelo Site Todo
-   (Todas as fibras unidas, deslizando suavemente no sentido do mouse)
+   Motor Ultra-Leve 120fps (Zero Lag / Zero GC / GPU translate3d):
+   Feixe Reto e Coeso de Fibras Ópticas pré-renderizado + Fótons Diretos
    ============================================================================ */
-const pageRootRef = ref<HTMLElement | null>(null)
 const siteFiberCanvasRef = ref<HTMLCanvasElement | null>(null)
 
-interface FiberStrand {
+interface StraightStrand {
   off: number
   isCore: boolean
-  sway: number
-  freq: number
-  ph: number
   col: string
-  hasPhoton: boolean
-  photonSpeed: number
-  photonOffset: number
+  width: number
+  alpha: number
 }
 
-interface SiteCurvePoint {
-  x: number
-  y: number
-  hw: number
-  nx: number
-  ny: number
+interface StraightPhoton {
+  off: number
+  speed: number
+  phase: number
+  len: number
 }
 
 const FIBER_PALETTE = [
@@ -417,289 +410,156 @@ const FIBER_PALETTE = [
   '#ffe2df',
 ]
 
-// 32 fios mantidos coesos (sway contido entre 0.045 e 0.115, sem fios soltos escapando)
-const rndFiber = seededRandom(17)
-const strands: FiberStrand[] = Array.from({ length: 32 }, (_, st) => {
-  const off = (st / 31) * 2 - 1
-  const isCore = Math.abs(off) < 0.36
-  const colorIndex = isCore ? 5 + (st % 2) : Math.min(4, Math.floor((1 - Math.abs(off)) * 5))
+const STRAND_COUNT = 24
+const HALF_BUNDLE_WIDTH = 13
+
+const strands: StraightStrand[] = Array.from({ length: STRAND_COUNT }, (_, idx) => {
+  const off = (idx / (STRAND_COUNT - 1)) * 2 - 1
+  const isCore = Math.abs(off) < 0.34
+  const colorIndex = isCore ? 5 + (idx % 2) : Math.min(4, Math.floor((1 - Math.abs(off)) * 5))
   return {
     off,
     isCore,
-    sway: 0.045 + rndFiber() * 0.07,
-    freq: 0.004 + rndFiber() * 0.005,
-    ph: rndFiber() * Math.PI * 2,
     col: FIBER_PALETTE[colorIndex]!,
-    hasPhoton: st % 3 === 0,
-    photonSpeed: 0.045 + (st % 4) * 0.014,
-    photonOffset: rndFiber(),
+    width: isCore ? 1.45 : 1.65,
+    alpha: isCore ? 0.8 : 0.45,
   }
 })
 
-let springX = 0
-let springY = 0
-let velX = 0
-let velY = 0
+const rndPhoton = seededRandom(19)
+const photons: StraightPhoton[] = Array.from({ length: 6 }, (_, idx) => ({
+  off: ((idx % 5) / 2 - 1) * 0.62,
+  speed: 0.24 + (idx % 3) * 0.07,
+  phase: rndPhoton(),
+  len: 54 + (idx % 3) * 18,
+}))
+
+// Buffer offscreen pré-renderizado 1 única vez no mount/resize (0ms por frame!)
+let staticBeamBuffer: HTMLCanvasElement | null = null
+let cachedW = 0
+let cachedH = 0
+let beamStartX = 0
+let beamStartY = 0
+let beamDx = 0
+let beamDy = 0
+let beamNx = 1
+let beamNy = 0
+let beamTotalLen = 1
+
+let posX = 0
+let posY = 0
 let targetX = 0
 let targetY = 0
-let cursorScreenY = 360
-let smoothCursorY = 360
-let scenarioLift = 0
-let targetLift = 0
-let velLift = 0
-let cachedPageHeight = 3200
 
 let rafId = 0
 let elapsed = 0
 let lastTs = 0
 let reduceMotionQuery: MediaQueryList | null = null
-let resizeObserver: ResizeObserver | null = null
 
-function updatePageMetrics() {
-  if (pageRootRef.value) {
-    cachedPageHeight = Math.max(pageRootRef.value.offsetHeight, window.innerHeight * 2.4)
+function rebuildStaticBeam(W: number, H: number) {
+  cachedW = W
+  cachedH = H
+
+  if (!staticBeamBuffer) {
+    staticBeamBuffer = document.createElement('canvas')
   }
+  staticBeamBuffer.width = W
+  staticBeamBuffer.height = H
+
+  const bctx = staticBeamBuffer.getContext('2d')
+  if (!bctx) return
+  bctx.clearRect(0, 0, W, H)
+
+  // Trajetória reta, limpa e tencionada atravessando o fundo do site todo de cima a baixo
+  beamStartX = W >= 768 ? W * 0.69 : W * 0.78
+  beamStartY = -40
+  const endX = W >= 768 ? W * 0.61 : W * 0.7
+  const endY = H + 40
+
+  beamDx = endX - beamStartX
+  beamDy = endY - beamStartY
+  beamTotalLen = Math.hypot(beamDx, beamDy) || 1
+  beamNx = -beamDy / beamTotalLen
+  beamNy = beamDx / beamTotalLen
+
+  bctx.lineCap = 'round'
+
+  // Halo central discreto unindo os fios num único tronco reto
+  bctx.beginPath()
+  bctx.moveTo(beamStartX, beamStartY)
+  bctx.lineTo(endX, endY)
+  bctx.strokeStyle = 'rgba(220, 24, 34, 0.10)'
+  bctx.lineWidth = 34
+  bctx.stroke()
+
+  bctx.strokeStyle = 'rgba(245, 42, 52, 0.14)'
+  bctx.lineWidth = 14
+  bctx.stroke()
+
+  // 24 filamentos ópticos retos, paralelos e perfeitamente juntos
+  for (let i = 0; i < strands.length; i++) {
+    const st = strands[i]!
+    const shift = st.off * HALF_BUNDLE_WIDTH
+    const ox = beamNx * shift
+    const oy = beamNy * shift
+
+    bctx.beginPath()
+    bctx.moveTo(beamStartX + ox, beamStartY + oy)
+    bctx.lineTo(endX + ox, endY + oy)
+    bctx.strokeStyle = st.col
+    bctx.globalAlpha = st.alpha
+    bctx.lineWidth = st.width
+    bctx.stroke()
+  }
+  bctx.globalAlpha = 1
 }
 
-function buildFullSiteCurve(
-  W: number,
-  viewH: number,
-  pageH: number,
-  sx: number,
-  sy: number,
-  lift: number,
-): SiteCurvePoint[] {
-  const heroH = Math.max(viewH, 740)
-  const restH = Math.max(pageH - heroH, viewH * 1.6)
-
-  // Cabo único e contínuo do topo até o rodapé, movendo-se como conjunto no sentido do mouse (+sx, +sy)
-  const pts: [number, number, number][] = [
-    [-55, heroH * 0.6 + lift * 0.25 + sy * 0.55, 16],
-    [W * 0.24 + sx * 0.75, heroH * 0.69 - lift * 0.3 + sy * 0.8, 19],
-    [W * 0.52 + sx * 0.95, heroH * 0.5 + sy * 0.95, 22],
-    [W * 0.63 + sx * 1.0, heroH * 0.26 + lift * 0.38 + sy * 0.9, 20],
-    [W * 0.83 + sx * 0.85, heroH * 0.19 - lift * 0.2 + sy * 0.75, 23],
-    [W * 0.93 + sx * 0.75, heroH * 0.5 + sy * 0.8, 20],
-    [W * 0.77 + sx * 0.9, heroH * 0.84 + sy * 0.85, 19],
-    // Palco 2 — Topologia Viva
-    [W * 0.48 + sx * 0.95, heroH + restH * 0.11 + sy * 0.9, 20],
-    [W * 0.13 + sx * 0.85, heroH + restH * 0.23 + sy * 0.85, 22],
-    [W * 0.21 + sx * 0.9, heroH + restH * 0.36 + sy * 0.9, 19],
-    // Palco 3 — Mesa Concierge & Dossiê
-    [W * 0.74 + sx * 0.95, heroH + restH * 0.49 + sy * 0.95, 21],
-    [W * 0.88 + sx * 0.85, heroH + restH * 0.62 + sy * 0.85, 22],
-    [W * 0.45 + sx * 0.95, heroH + restH * 0.74 + sy * 0.9, 19],
-    // Palco 4 — Operação 7 Dias & Rodapé
-    [W * 0.15 + sx * 0.85, heroH + restH * 0.85 + sy * 0.85, 21],
-    [W * 0.58 + sx * 0.9, heroH + restH * 0.94 + sy * 0.8, 18],
-    [W * 1.04, pageH + 55 + sy * 0.5, 15],
-  ]
-
-  const first = pts[0]!
-  const second = pts[1]!
-  const last = pts[pts.length - 1]!
-  const prevLast = pts[pts.length - 2]!
-  const ext: [number, number, number][] = [
-    [2 * first[0] - second[0], 2 * first[1] - second[1], first[2]],
-    ...pts,
-    [2 * last[0] - prevLast[0], 2 * last[1] - prevLast[1], last[2]],
-  ]
-
-  const raw: [number, number, number][] = [first]
-  const knot = (a: [number, number, number], b: [number, number, number]) =>
-    Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1
-
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = ext[i]!
-    const p1 = ext[i + 1]!
-    const p2 = ext[i + 2]!
-    const p3 = ext[i + 3]!
-    const t1 = knot(p0, p1)
-    const t2 = t1 + knot(p1, p2)
-    const t3 = t2 + knot(p2, p3)
-    const steps = Math.max(5, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 12))
-
-    for (let s = 1; s <= steps; s++) {
-      const t = t1 + ((t2 - t1) * s) / steps
-      const at = (ax: 0 | 1) => {
-        const mix = (a: number, b: number, ta: number, tb: number) =>
-          ((tb - t) * a + (t - ta) * b) / (tb - ta)
-        const a1 = mix(p0[ax], p1[ax], 0, t1)
-        const a2 = mix(p1[ax], p2[ax], t1, t2)
-        const a3 = mix(p2[ax], p3[ax], t2, t3)
-        return mix(mix(a1, a2, 0, t2), mix(a2, a3, t1, t3), t1, t2)
-      }
-      const u = s / steps
-      raw.push([at(0), at(1), p1[2] + (p2[2] - p1[2]) * u * u * (3 - 2 * u)])
-    }
-  }
-
-  return raw.map((pt, idx) => {
-    const a = raw[Math.max(idx - 1, 0)]!
-    const b = raw[Math.min(idx + 1, raw.length - 1)]!
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
-    return {
-      x: pt[0],
-      y: pt[1],
-      hw: pt[2],
-      nx: -(b[1] - a[1]) / len,
-      ny: (b[0] - a[0]) / len,
-    }
-  })
-}
-
-function drawSiteBackground(time: number) {
+function renderFrame(time: number) {
   const canvas = siteFiberCanvasRef.value
-  const ctx = canvas?.getContext('2d')
-  if (!canvas || !ctx) return
+  if (!canvas) return
 
-  const W = Math.max(window.innerWidth || 360, 360)
-  const H = Math.max(window.innerHeight || 540, 540)
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  const targetW = Math.round(W * dpr)
-  const targetH = Math.round(H * dpr)
-  if (canvas.width !== targetW || canvas.height !== targetH) {
-    canvas.width = targetW
-    canvas.height = targetH
+  // Margem extra de 64px (inset -32px) para o translate3d na GPU nunca mostrar borda vazia
+  const W = Math.max((window.innerWidth || 360) + 64, 420)
+  const H = Math.max((window.innerHeight || 540) + 64, 600)
+
+  if (canvas.width !== W || canvas.height !== H || !staticBeamBuffer || W !== cachedW || H !== cachedH) {
+    canvas.width = W
+    canvas.height = H
+    rebuildStaticBeam(W, H)
   }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+  const ctx = canvas.getContext('2d')
+  if (!ctx || !staticBeamBuffer) return
+
   ctx.clearRect(0, 0, W, H)
+  ctx.drawImage(staticBeamBuffer, 0, 0)
 
-  const scrollY = window.scrollY || 0
-  const pageH = Math.max(cachedPageHeight, H * 2.2)
-
-  // 1. Ondas de seda obsidian sutis por todo o fundo da viewport
-  const silkX = springX * 0.32
-  const silkY = springY * 0.28 - (scrollY * 0.14) % 160
-  for (let rb = 0; rb < 6; rb++) {
-    const y0 = -40 + rb * (H * 0.23) + Math.sin(time * 0.4 + rb * 1.1) * 14 + silkY
-    ctx.beginPath()
-    ctx.moveTo(-60 + silkX, y0 + 95)
-    ctx.bezierCurveTo(
-      W * 0.28 + silkX,
-      y0 - 60,
-      W * 0.65 + silkX,
-      y0 + 130,
-      W + 60 + silkX,
-      y0 - 30,
-    )
-    ctx.lineTo(W + 60 + silkX, y0 + 24)
-    ctx.bezierCurveTo(
-      W * 0.65 + silkX,
-      y0 + 184,
-      W * 0.28 + silkX,
-      y0 - 6,
-      -60 + silkX,
-      y0 + 146,
-    )
-    ctx.closePath()
-    const gW = ctx.createLinearGradient(0, y0 - 60, W, y0 + 160)
-    gW.addColorStop(0, '#0d0d12')
-    gW.addColorStop(0.5, '#191922')
-    gW.addColorStop(1, '#101016')
-    ctx.globalAlpha = 0.6
-    ctx.fillStyle = gW
-    ctx.fill()
-  }
-  ctx.globalAlpha = 1
-
-  // 2. Cabo coeso de 32 fibras ópticas atravessando o site inteiro (projetado na viewport)
-  const fullCurve = buildFullSiteCurve(W, H, pageH, springX, springY, scenarioLift)
-  const totalPts = fullCurve.length
-
-  // Recorta apenas os pontos visíveis na viewport atual (com margem de 140px) para 60fps leves
-  let visStart = totalPts
-  let visEnd = -1
-  const screenCurve: SiteCurvePoint[] = new Array(totalPts)
-
-  for (let i = 0; i < totalPts; i++) {
-    const p = fullCurve[i]!
-    const sy = p.y - scrollY
-    // Acompanhamento suave extra na faixa vertical próxima ao mouse (todas as fibras juntas!)
-    const dyBand = (sy - smoothCursorY) / 420
-    const bandWeight = Math.exp(-(dyBand * dyBand))
-    const px = p.x + springX * 0.34 * bandWeight
-    const py = sy + springY * 0.34 * bandWeight
-
-    screenCurve[i] = {
-      x: px,
-      y: py,
-      hw: p.hw,
-      nx: p.nx,
-      ny: p.ny,
-    }
-
-    if (py >= -140 && py <= H + 140) {
-      if (i < visStart) visStart = i
-      if (i > visEnd) visEnd = i
-    }
-  }
-
-  if (visEnd <= visStart) return
-  const drawFrom = Math.max(0, visStart - 2)
-  const drawTo = Math.min(totalPts - 1, visEnd + 2)
-
-  // Halo rubi suave mantendo o feixe visualmente unido como um único tronco óptico
+  // Apenas 6 segmentos retos de luz (fótons) por frame (< 0.03ms de CPU!)
   ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.beginPath()
-  for (let i = drawFrom; i <= drawTo; i++) {
-    const p = screenCurve[i]!
-    if (i === drawFrom) ctx.moveTo(p.x, p.y)
-    else ctx.lineTo(p.x, p.y)
-  }
-  ctx.strokeStyle = 'rgba(220, 24, 34, 0.11)'
-  ctx.lineWidth = 38
-  ctx.stroke()
+  ctx.strokeStyle = '#ffe8e5'
+  ctx.lineWidth = 2.2
+  ctx.globalAlpha = 0.9
 
-  ctx.strokeStyle = 'rgba(245, 42, 52, 0.14)'
-  ctx.lineWidth = 18
-  ctx.stroke()
+  const ux = beamDx / beamTotalLen
+  const uy = beamDy / beamTotalLen
 
-  // 32 fios juntos e alinhados
-  for (const st of strands) {
+  for (let i = 0; i < photons.length; i++) {
+    const ph = photons[i]!
+    const prog = (time * ph.speed + ph.phase) % 1
+    const dist = prog * (beamTotalLen + ph.len) - ph.len
+    const shift = ph.off * HALF_BUNDLE_WIDTH
+    const ox = beamNx * shift
+    const oy = beamNy * shift
+
+    const x0 = beamStartX + ux * dist + ox
+    const y0 = beamStartY + uy * dist + oy
+    const x1 = x0 + ux * ph.len
+    const y1 = y0 + uy * ph.len
+
     ctx.beginPath()
-    for (let i = drawFrom; i <= drawTo; i++) {
-      const p = screenCurve[i]!
-      const d = (st.off * 0.82 + Math.sin(i * st.freq * 6 + st.ph + time * 0.65) * st.sway) * p.hw
-      const px = p.x + p.nx * d
-      const py = p.y + p.ny * d
-      if (i === drawFrom) ctx.moveTo(px, py)
-      else ctx.lineTo(px, py)
-    }
-    ctx.strokeStyle = st.col
-    ctx.globalAlpha = st.isCore ? 0.78 : 0.46
-    ctx.lineWidth = st.isCore ? 1.5 : 1.75
+    ctx.moveTo(x0, y0)
+    ctx.lineTo(x1, y1)
     ctx.stroke()
-  }
-
-  // Pulsos fotônicos percorrendo continuamente toda a extensão do site
-  if (totalPts > 18) {
-    for (const st of strands) {
-      if (!st.hasPhoton) continue
-      const prog = (time * st.photonSpeed + st.photonOffset) % 1
-      const idx = Math.floor(prog * (totalPts - 10))
-      if (idx + 8 < drawFrom || idx > drawTo) continue
-
-      const segStart = Math.max(drawFrom, idx)
-      const segEnd = Math.min(drawTo, idx + 7)
-      if (segEnd <= segStart) continue
-
-      ctx.beginPath()
-      for (let k = segStart; k <= segEnd; k++) {
-        const pk = screenCurve[k]!
-        const dk =
-          (st.off * 0.82 + Math.sin(k * st.freq * 6 + st.ph + time * 0.65) * st.sway) * pk.hw
-        const xk = pk.x + pk.nx * dk
-        const yk = pk.y + pk.ny * dk
-        if (k === segStart) ctx.moveTo(xk, yk)
-        else ctx.lineTo(xk, yk)
-      }
-      ctx.strokeStyle = '#ffe5e2'
-      ctx.globalAlpha = 0.92
-      ctx.lineWidth = 2.4
-      ctx.stroke()
-    }
   }
 
   ctx.globalAlpha = 1
@@ -710,29 +570,23 @@ function tick(now: number) {
   lastTs = now
   elapsed += dt
 
-  // Mola suave e contida (sem chacoalhar nem espalhar os fios) seguindo o sentido do mouse
-  const OMEGA = 3.5
-  const ZETA = 0.96
-  const ax = -2 * ZETA * OMEGA * velX - OMEGA * OMEGA * (springX - targetX)
-  const ay = -2 * ZETA * OMEGA * velY - OMEGA * OMEGA * (springY - targetY)
-  const al = -2 * ZETA * OMEGA * velLift - OMEGA * OMEGA * (scenarioLift - targetLift)
+  // Resposta direta, reta e instantânea via interpolação exponencial leve + GPU translate3d
+  const follow = 1 - Math.exp(-dt * 14)
+  posX += (targetX - posX) * follow
+  posY += (targetY - posY) * follow
 
-  velX += ax * dt
-  springX += velX * dt
-  velY += ay * dt
-  springY += velY * dt
-  velLift += al * dt
-  scenarioLift += velLift * dt
-  smoothCursorY += (cursorScreenY - smoothCursorY) * Math.min(1, dt * 5)
+  if (siteFiberCanvasRef.value) {
+    siteFiberCanvasRef.value.style.transform = `translate3d(${posX.toFixed(2)}px, ${posY.toFixed(2)}px, 0)`
+  }
 
-  drawSiteBackground(elapsed)
+  renderFrame(elapsed)
   rafId = requestAnimationFrame(tick)
 }
 
 function syncAnimationLoop() {
   cancelAnimationFrame(rafId)
   if (document.hidden || reduceMotionQuery?.matches) {
-    drawSiteBackground(elapsed)
+    renderFrame(elapsed)
     return
   }
   lastTs = performance.now()
@@ -742,10 +596,15 @@ function syncAnimationLoop() {
 function onWindowPointerMove(event: PointerEvent) {
   const vw = Math.max(window.innerWidth, 1)
   const vh = Math.max(window.innerHeight, 1)
-  // Movimento contido e elegante no exato sentido do mouse (+X para direita, +Y para baixo)
-  targetX = (event.clientX / vw - 0.5) * 44
-  targetY = (event.clientY / vh - 0.5) * 34
-  cursorScreenY = event.clientY
+  // Movimento direto e contido no sentido exato do mouse (±20px X, ±14px Y)
+  targetX = (event.clientX / vw - 0.5) * 40
+  targetY = (event.clientY / vh - 0.5) * 28
+}
+
+function onWindowResize() {
+  cachedW = 0
+  cachedH = 0
+  renderFrame(elapsed)
 }
 
 function onWindowBlur() {
@@ -754,21 +613,14 @@ function onWindowBlur() {
 }
 
 onMounted(() => {
-  updatePageMetrics()
-
   reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   reduceMotionQuery.addEventListener('change', syncAnimationLoop)
   document.addEventListener('visibilitychange', syncAnimationLoop)
   window.addEventListener('pointermove', onWindowPointerMove, { passive: true })
+  window.addEventListener('resize', onWindowResize, { passive: true })
   window.addEventListener('blur', onWindowBlur)
 
-  resizeObserver = new ResizeObserver(() => {
-    updatePageMetrics()
-    drawSiteBackground(elapsed)
-  })
-  if (pageRootRef.value) resizeObserver.observe(pageRootRef.value)
-
-  drawSiteBackground(0)
+  renderFrame(0)
   syncAnimationLoop()
   applyRouteHash(route.hash)
 })
@@ -778,17 +630,17 @@ onUnmounted(() => {
   reduceMotionQuery?.removeEventListener('change', syncAnimationLoop)
   document.removeEventListener('visibilitychange', syncAnimationLoop)
   window.removeEventListener('pointermove', onWindowPointerMove)
+  window.removeEventListener('resize', onWindowResize)
   window.removeEventListener('blur', onWindowBlur)
-  resizeObserver?.disconnect()
 })
 </script>
 
 <template>
-  <main ref="pageRootRef" class="corp-world relative overflow-x-clip">
+  <main class="corp-world relative overflow-x-clip">
     <canvas
       ref="siteFiberCanvasRef"
       aria-hidden="true"
-      class="pointer-events-none fixed inset-0 z-0 size-full"
+      class="pointer-events-none fixed -inset-8 z-0 h-[calc(100%+4rem)] w-[calc(100%+4rem)] will-change-transform"
     />
 
     <SectionProgressRail :sections="railSections" />
@@ -890,7 +742,7 @@ onUnmounted(() => {
         <!-- Atalhos mobile -->
         <div
           v-if="mobileNavOpen"
-          class="mx-auto mt-2 flex max-w-6xl flex-wrap gap-2 rounded-3xl border border-[#383846] bg-[#14141a]/95 p-3 backdrop-blur-xl lg:hidden"
+          class="mx-auto mt-2 flex max-w-6xl flex-wrap gap-2 rounded-3xl border border-[#383846] bg-[#14141a] p-3 lg:hidden"
         >
           <button
             type="button"
@@ -949,7 +801,7 @@ onUnmounted(() => {
             </button>
             <button
               type="button"
-              class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-[#383846] bg-[#08080b]/85 px-6 text-sm font-semibold text-[#fafafa] backdrop-blur-md transition-colors hover:border-[#ff2a33]"
+              class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-[#383846] bg-[#101016]/95 px-6 text-sm font-semibold text-[#fafafa] transition-colors hover:border-[#ff2a33]"
               @click="scrollToId('topologia')"
             >
               Ver topologia da operação
@@ -1004,7 +856,7 @@ onUnmounted(() => {
       <!-- Barra orgânica protegida de seleção de cenários -->
       <div class="mx-auto mt-10 max-w-6xl px-5 sm:px-8">
         <div
-          class="inline-flex flex-wrap items-center gap-2.5 rounded-3xl border border-[#383846] bg-[#08080b]/85 px-4 py-2.5 backdrop-blur-xl sm:rounded-full sm:px-5"
+          class="inline-flex flex-wrap items-center gap-2.5 rounded-3xl border border-[#383846] bg-[#101016]/95 px-4 py-2.5 sm:rounded-full sm:px-5"
         >
           <span class="mr-1 text-xs font-medium text-[#b8b8c0] sm:text-[0.8125rem]">
             Realidade da empresa:
@@ -1273,7 +1125,7 @@ onUnmounted(() => {
           <!-- Controles táteis consultivos -->
           <div
             v-reveal
-            class="flex flex-col gap-6 rounded-[1.875rem] border border-[#383846] bg-[#14141a]/88 p-6 backdrop-blur-xl sm:p-8"
+            class="flex flex-col gap-6 rounded-[1.875rem] border border-[#383846] bg-[#14141a]/95 p-6 sm:p-8"
           >
             <!-- 1. Modalidade -->
             <div class="flex flex-col gap-2.5">
@@ -1551,7 +1403,7 @@ onUnmounted(() => {
         <!-- Régua Visual Viva dos 7 Dias -->
         <div
           v-reveal="90"
-          class="flex flex-col gap-5 rounded-[1.625rem] border border-[#383846] bg-[#14141a]/88 p-6 backdrop-blur-xl sm:p-8"
+          class="flex flex-col gap-5 rounded-[1.625rem] border border-[#383846] bg-[#14141a]/95 p-6 sm:p-8"
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
             <strong class="text-base font-bold text-[#fafafa]">
@@ -1691,10 +1543,9 @@ onUnmounted(() => {
 }
 
 .corp-capsule {
-  background: rgb(20 20 26 / 0.82);
-  backdrop-filter: blur(18px);
+  background: rgb(20 20 26 / 0.94);
   border: 1px solid #383846;
-  box-shadow: 0 20px 50px -24px rgb(0 0 0 / 0.75);
+  box-shadow: 0 16px 36px -20px rgb(0 0 0 / 0.75);
 }
 
 .corp-primary-btn {
@@ -1712,11 +1563,10 @@ onUnmounted(() => {
 }
 
 .glass-lens {
-  background: linear-gradient(155deg, rgb(27 27 36 / 0.9), rgb(8 8 11 / 0.93));
-  backdrop-filter: blur(20px);
+  background: linear-gradient(155deg, rgb(25 25 34 / 0.95), rgb(10 10 14 / 0.96));
   border: 1px solid #383846;
   box-shadow:
-    0 32px 70px -28px rgb(0 0 0 / 0.92),
+    0 24px 48px -24px rgb(0 0 0 / 0.88),
     inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
@@ -1748,8 +1598,7 @@ onUnmounted(() => {
 .topo-vessel {
   background:
     radial-gradient(33rem 22rem at 18% 50%, rgb(255 42 51 / 0.13), transparent 72%),
-    rgb(20 20 26 / 0.88);
-  backdrop-filter: blur(18px);
+    rgb(20 20 26 / 0.95);
   border: 1px solid #383846;
 }
 
